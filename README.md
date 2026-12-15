@@ -7,7 +7,7 @@ The technical source of truth is the [`ringee-io/ringee-app`](https://github.com
 ## Sections
 
 - self-hosting and configuration;
-- Custom Integration Public API;
+- Custom Integration Public API, with an API reference generated from `api/openapi.json`;
 - MCP and AI apps;
 - `ringee` CLI;
 - AI Voice Agents;

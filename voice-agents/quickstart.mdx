@@ -10,7 +10,7 @@ This guide creates an agent in the dashboard. Once the agent exists, you can tri
 
 You need:
 
-- an active **organization** workspace;
+- an **organization** workspace, or a personal workspace enrolled in the AI Voice Agents pilot;
 - a Ringee number eligible for outbound AI agent calls;
 - available Ringee credits, unless the user is on a free-call trial;
 - a connected Google or Microsoft calendar for an Appointment Booking agent;
@@ -21,7 +21,7 @@ You need:
 <Steps>
 <Step title="Open AI Voice Agents">
 
-Switch to an organization in Ringee, then open **AI Voice Agents** and choose **Create agent**.
+Switch to that workspace in Ringee, then open **AI Voice Agents** and choose **Create agent**.
 
 </Step>
 
@@ -105,7 +105,7 @@ curl -X POST "https://api.ringee.io/api/v1/ai-voice-agents/<agentId>/calls" \
 
 </CodeGroup>
 
-Starting a call is non-idempotent. Each successful request creates and places a new, billed call.
+Each successful request places a new, billed call. To retry safely, send the same idempotency key on every attempt: `Idempotency-Key` on the API, `idempotencyKey` on MCP or `--idempotency-key` on the CLI. See [Retries and idempotency](/api/idempotency).
 
 ## Read the result
 

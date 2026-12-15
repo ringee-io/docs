@@ -1,0 +1,114 @@
+---
+title: Retries and idempotency
+description: "Which Public API requests are safe to repeat, and how to retry a paid call without dialing twice"
+---
+
+Networks fail. A request can time out after Ringee already did the work, and your client cannot tell. This page says which requests you can safely send again, and how to make the one that costs money safe too.
+
+## Which requests are safe to repeat
+
+| Request                                                                                      | Repeating it                                                                                                  |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Every `GET`                                                                                  | Safe. Reads change nothing.                                                                                   |
+| `PUT /api/v1/contacts`                                                                       | Safe. The phone number is the key, and `note` is saved only when the contact is created.                      |
+| `PATCH` on a contact or meeting                                                              | Safe. Sending the same values again leaves the same result.                                                   |
+| Cancel, reschedule or complete a callback; cancel a meeting                                  | Safe. A repeat leaves the record in the state you asked for.                                                  |
+| `POST /api/v1/dnc`                                                                           | Safe. A number that is already listed counts as a duplicate, not an error.                                    |
+| `POST /api/v1/campaigns/{campaignId}/leads`                                                  | Safe. Leads already in the campaign are skipped.                                                              |
+| `POST /api/v1/ai-voice-agents/{agentId}/calls`                                               | Safe **only** with an `Idempotency-Key`. Without one, every request places a new, billed call.                |
+| `POST /api/v1/contacts`                                                                      | Not repeatable: a second request for the same number returns `400 Contact already exists`. Use `PUT` instead. |
+| `POST /api/v1/contacts/{contactId}/notes`, `POST /api/v1/callbacks`, `POST /api/v1/meetings` | Not idempotent. Each successful request adds a note, callback or meeting. Read before you retry.              |
+| Inbound events                                                                               | Safe. Ringee deduplicates on `eventId`. See [Inbound events](/api/inbound-events).                            |
+
+## Start an AI Voice Agent call safely
+
+Starting a call places a real phone call that costs credits. Send an `Idempotency-Key` header from any client that can retry.
+
+<Steps>
+<Step title="Create one key per intended call">
+
+Generate the key **before** the first request and store it with the record the call is about, such as the CRM task. Keys are 1–255 characters: letters, digits and `. _ : @ / + = ~ -`.
+
+</Step>
+
+<Step title="Send it with the request">
+
+```bash
+curl -X POST https://api.ringee.io/api/v1/ai-voice-agents/$AGENT_ID/calls \
+  -H "X-Ringee-Api-Key: $RINGEE_INTEGRATION_KEY" \
+  -H "Idempotency-Key: crm-task-8812-call-1" \
+  -H "Content-Type: application/json" \
+  -d '{ "to": "+14155550123", "metadata": { "external_id": "crm-task-8812" } }'
+```
+
+</Step>
+
+<Step title="Retry with the same key">
+
+If the response is lost or the request times out, send the same request with the same key. Keep the agent and destination the same.
+
+</Step>
+</Steps>
+
+### How Ringee answers
+
+| Situation                                                 | Response                                                                                            |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| First request, dialing started                            | `201` with `status: "initiating"` and `idempotent_replayed: false`                                  |
+| First request, provider at capacity                       | `202` with `status: "queued"`, `queued_at` and `expires_at`. Nothing has been dialed yet.           |
+| Same key again                                            | `200`, header `Idempotent-Replayed: true`, the **original** call id and `idempotent_replayed: true` |
+| Same key, different agent or destination                  | `422`. Use a new key only for a different intended call.                                            |
+| Same key, first attempt failed before dialing             | `409` with `code: idempotency_key_failed`                                                           |
+| Same key, first attempt cancelled or expired in the queue | `409` with `code: idempotency_key_cancelled` or `idempotency_key_expired`                           |
+
+A replay returns the original call. Its variables and metadata are the ones from the first request, even if the retry sent different values.
+
+The `409` refusals mean nothing was dialed. Ringee keeps the key bound to that attempt, so every retry with it gets the same refusal. Create a new key only when you deliberately want a fresh attempt.
+
+<Note>
+  Keys are scoped to the integration that sent them. The MCP tool
+  `start_ai_voice_agent_call` and `ringee voice-agents call --idempotency-key`
+  accept the same keys, scoped to the user and active workspace instead.
+</Note>
+
+### Queued calls
+
+When the call provider is at capacity, Ringee queues the call instead of refusing it. A queued call has not dialed and costs nothing until it does. It either starts when capacity frees up, or expires at `expires_at`.
+
+- Poll [`GET /api/v1/ai-voice-agents/calls/{callId}`](/api-reference/ai-voice-agents/read-an-ai-voice-agent-call-result) to follow it.
+- Withdraw it with [`POST /api/v1/ai-voice-agents/calls/{callId}/cancel`](/api-reference/ai-voice-agents/cancel-a-queued-call). A call that is already dialing returns `409` with `code: call_not_cancellable`.
+- Check `capabilities.queuedCalls` in [`GET /api/v1/capabilities`](/api-reference/workspace/get-capabilities) before you depend on this behavior.
+
+## Rate limits
+
+Each integration can send **600 requests every 60 seconds** across the Public API. Above that, Ringee answers `429` with a `Retry-After` header in seconds. Wait that long, then retry.
+
+Starting AI Voice Agent calls has its own pacing. When dispatch capacity is exhausted, Start Call answers `429` and the body can include `retryAfterMs`.
+
+<Tip>
+  Retry `429` and `5xx` responses with exponential backoff and jitter. Never
+  retry a `4xx` other than `429` without changing the request first.
+</Tip>
+
+## Webhooks
+
+Ringee retries failed outbound deliveries too, with the same `eventId` each time. Store each `eventId` before you act on it and acknowledge a duplicate with `2xx`. See [Outbound webhooks](/api/outbound-webhooks).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Errors and logs"
+    icon="triangle-exclamation"
+    href="/api/logs-and-errors"
+  >
+    Status codes, error bodies and delivery logs
+  </Card>
+  <Card
+    title="AI Voice Agents API"
+    icon="robot"
+    href="/voice-agents/api-reference"
+  >
+    The full call lifecycle and result shape
+  </Card>
+</CardGroup>

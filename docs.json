@@ -86,7 +86,7 @@
           {
             "group": "Get Started",
             "icon": "key",
-            "pages": ["api/overview", "api/authentication"]
+            "pages": ["api/overview", "api/authentication", "api/quickstart"]
           },
           {
             "group": "CRM to Ringee",
@@ -101,7 +101,114 @@
           {
             "group": "Guides",
             "icon": "book",
-            "pages": ["api/build-an-integration", "api/logs-and-errors"]
+            "pages": [
+              "api/build-an-integration",
+              "api/idempotency",
+              "api/logs-and-errors"
+            ]
+          },
+          {
+            "group": "API reference",
+            "icon": "brackets-curly",
+            "openapi": "api/openapi.json",
+            "pages": [
+              {
+                "group": "Workspace",
+                "pages": [
+                  "GET /api/v1/capabilities",
+                  "GET /api/v1/me",
+                  "GET /api/v1/tags",
+                  "GET /api/v1/dispositions"
+                ]
+              },
+              {
+                "group": "Contacts",
+                "pages": [
+                  "GET /api/v1/contacts",
+                  "POST /api/v1/contacts",
+                  "PUT /api/v1/contacts",
+                  "GET /api/v1/contacts/{contactId}",
+                  "PATCH /api/v1/contacts/{contactId}",
+                  "DELETE /api/v1/contacts/{contactId}",
+                  "POST /api/v1/contacts/{contactId}/notes"
+                ]
+              },
+              {
+                "group": "Contact lists",
+                "pages": [
+                  "GET /api/v1/contact-lists",
+                  "GET /api/v1/contact-lists/{listId}",
+                  "GET /api/v1/contact-lists/{listId}/contacts"
+                ]
+              },
+              {
+                "group": "Calls",
+                "pages": [
+                  "GET /api/v1/calls",
+                  "GET /api/v1/calls/{callId}",
+                  "GET /api/v1/calls/{callId}/recording"
+                ]
+              },
+              {
+                "group": "Callbacks",
+                "pages": [
+                  "GET /api/v1/callbacks",
+                  "POST /api/v1/callbacks",
+                  "PATCH /api/v1/callbacks/{callbackId}/reschedule",
+                  "PATCH /api/v1/callbacks/{callbackId}/complete",
+                  "PATCH /api/v1/callbacks/{callbackId}/cancel"
+                ]
+              },
+              {
+                "group": "Meetings",
+                "pages": [
+                  "GET /api/v1/meetings",
+                  "POST /api/v1/meetings",
+                  "GET /api/v1/meetings/{meetingId}",
+                  "PATCH /api/v1/meetings/{meetingId}",
+                  "PATCH /api/v1/meetings/{meetingId}/cancel"
+                ]
+              },
+              {
+                "group": "Campaigns",
+                "pages": [
+                  "GET /api/v1/campaigns",
+                  "GET /api/v1/campaigns/{campaignId}",
+                  "GET /api/v1/campaigns/{campaignId}/leads",
+                  "POST /api/v1/campaigns/{campaignId}/leads",
+                  "GET /api/v1/campaigns/{campaignId}/analytics"
+                ]
+              },
+              {
+                "group": "Do Not Call",
+                "pages": [
+                  "GET /api/v1/dnc",
+                  "GET /api/v1/dnc/check",
+                  "POST /api/v1/dnc"
+                ]
+              },
+              {
+                "group": "AI Voice Agents",
+                "pages": [
+                  "GET /api/v1/ai-voice-agents",
+                  "GET /api/v1/ai-voice-agents/{agentId}",
+                  "GET /api/v1/ai-voice-agents/phone-numbers",
+                  "POST /api/v1/ai-voice-agents/{agentId}/calls",
+                  "GET /api/v1/ai-voice-agents/{agentId}/calls",
+                  "GET /api/v1/ai-voice-agents/calls/{callId}",
+                  "POST /api/v1/ai-voice-agents/calls/{callId}/cancel"
+                ]
+              },
+              {
+                "group": "Lead qualification",
+                "pages": [
+                  "GET /api/v1/ai-voice-agents/qualification/templates",
+                  "POST /api/v1/ai-voice-agents",
+                  "PATCH /api/v1/ai-voice-agents/{agentId}/qualification",
+                  "GET /api/v1/ai-voice-agents/qualification/results"
+                ]
+              }
+            ]
           }
         ]
       },

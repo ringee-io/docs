@@ -177,17 +177,19 @@ See the [R2 Configuration](/configuration/r2) guide for details.
 
 AI Voice Agents use the normal PostgreSQL, Redis, Temporal, Telnyx and storage settings in addition to these controls. See [Self-host AI Voice Agents](/voice-agents/self-hosting) for the deployment flow.
 
-| Variable                                  | Default                      | Description                                                                                         |
-| ----------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| `AI_VOICE_AGENT_PROFIT_MARGIN`            | `1`                          | Multiplier applied to the provider's AI conversation cost before debiting Ringee credits; minimum 1 |
-| `AI_VOICE_AGENT_RINGEE_MODEL`             | `moonshotai/Kimi-K2.6`       | Concrete model behind the Ringee AI choice                                                          |
-| `AI_VOICE_AGENT_OPENAI_MODEL`             | `openai/gpt-5.2`             | Concrete model behind the OpenAI BYOK choice                                                        |
-| `AI_VOICE_AGENT_ANTHROPIC_MODEL`          | `anthropic/claude-haiku-4-5` | Concrete model behind the Anthropic BYOK choice                                                     |
-| `AI_VOICE_AGENT_GOOGLE_MODEL`             | `google/gemini-2.5-flash`    | Concrete model behind the Google BYOK choice                                                        |
-| `AI_VOICE_AGENT_MAX_CALL_SECONDS`         | `900`                        | Hard limit for one agent call; minimum 30 seconds                                                   |
-| `AI_VOICE_AGENT_TEST_SESSION_TTL_SECONDS` | `600`                        | Browser test-session lifetime; minimum 60 seconds                                                   |
-| `AI_VOICE_AGENT_STORAGE_REGION`           | `us-central-1`               | Provider object-storage region for agent knowledge bases                                            |
-| `AI_VOICE_AGENT_MAX_DOCUMENT_MB`          | `20`                         | Maximum uploaded knowledge-document size in megabytes                                               |
+| Variable                                  | Default                      | Description                                                                                                         |
+| ----------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `AI_VOICE_AGENT_PROFIT_MARGIN`            | `1`                          | Multiplier applied to the provider's AI conversation cost before debiting Ringee credits; minimum 1                 |
+| `AI_VOICE_AGENT_RINGEE_MODEL`             | `moonshotai/Kimi-K2.6`       | Concrete model behind the Ringee AI choice                                                                          |
+| `AI_VOICE_AGENT_OPENAI_MODEL`             | `openai/gpt-5.2`             | Concrete model behind the OpenAI BYOK choice                                                                        |
+| `AI_VOICE_AGENT_ANTHROPIC_MODEL`          | `anthropic/claude-haiku-4-5` | Concrete model behind the Anthropic BYOK choice                                                                     |
+| `AI_VOICE_AGENT_GOOGLE_MODEL`             | `google/gemini-2.5-flash`    | Concrete model behind the Google BYOK choice                                                                        |
+| `AI_VOICE_AGENT_MAX_CALL_SECONDS`         | `900`                        | Hard limit for one agent call; minimum 30 seconds                                                                   |
+| `AI_VOICE_AGENT_TEST_SESSION_TTL_SECONDS` | `600`                        | Browser test-session lifetime; minimum 60 seconds                                                                   |
+| `AI_VOICE_AGENT_STORAGE_REGION`           | `us-central-1`               | Provider object-storage region for agent knowledge bases                                                            |
+| `AI_VOICE_AGENT_MAX_DOCUMENT_MB`          | `20`                         | Maximum uploaded knowledge-document size in megabytes                                                               |
+| `AI_VOICE_AGENT_PERSONAL_PILOT_USER_IDS`  | Empty                        | Comma-separated user ids whose personal workspaces get AI Voice Agents; `*` for all. Organizations always have them |
+| `AI_VOICE_AGENT_AUTOMATIONS_ORG_IDS`      | Empty                        | Comma-separated organization ids with automated agent work; `*` for every organization                              |
 
 <Note>
   OpenAI, Anthropic and Google keys selected in the product are per-agent BYOK

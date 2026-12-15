@@ -1,104 +1,164 @@
 ---
 title: Configuration
-description: 'Point the ringee CLI at your workspace'
+description: "Log in, use an API key in CI and check the ringee CLI's connection"
 ---
 
-The CLI connects to the Ringee MCP server. It needs one thing: the URL of that server for your workspace.
+The CLI connects to the Ringee [MCP server](/mcp/overview) with a personal API key (`ringee_sk_…`). On your own computer, `ringee login` creates the key and saves it for you. In CI and agent harnesses, set `RINGEE_API_KEY`.
 
-## Get your connection details
+## Log in
 
-From the dashboard, open **Settings → MCP / Integrations**, or call the API while signed in:
-
-```http
-GET /api/mcp/connection-info
+```bash
+ringee login
 ```
 
-```json
-{
-  "mode": "freelancer",
-  "userId": "a91c…",
-  "organizationId": null,
-  "url": "https://api.ringee.io/api/mcp/a91c…/sse"
-}
-```
+<Steps>
+<Step title="Match the code">
 
-## Environment variables
+The CLI prints a code and opens Ringee in your browser. Check that the browser shows the same code.
 
-<ParamField body="RINGEE_MCP_URL" type="string">
-  The full SSE URL. **Preferred** — takes precedence over everything else.
-</ParamField>
+</Step>
 
-<ParamField body="RINGEE_BACKEND_URL" type="string">
-  Your Ringee API base URL. Used together with `RINGEE_USER_ID` when `RINGEE_MCP_URL` is not set.
-</ParamField>
+<Step title="Authorize">
 
-<ParamField body="RINGEE_USER_ID" type="string">
-  Your Ringee user UUID.
-</ParamField>
+Choose the workspace the terminal starts in and authorize the login.
 
-<ParamField body="RINGEE_ORG_ID" type="string">
-  Organization UUID, to start in an organization workspace instead of your personal one.
-</ParamField>
+</Step>
 
-<ParamField body="RINGEE_API_KEY" type="string">
-  Optional bearer token sent as an `Authorization` header.
-</ParamField>
+<Step title="Done">
+
+The CLI saves the new key and prints the account and workspace it uses.
+
+</Step>
+</Steps>
+
+Each login creates an API key named after the computer, such as `CLI · my-laptop`. You can revoke a terminal at any time from **Integrations → Connectors → API keys**.
 
 <CodeGroup>
 
-```bash Full URL (preferred)
-export RINGEE_MCP_URL="https://api.ringee.io/api/mcp/<userId>/sse"
+```bash Over SSH
+# Prints the login URL instead of opening a browser
+ringee login --no-browser
 ```
 
-```bash Organization workspace
-export RINGEE_MCP_URL="https://api.ringee.io/api/mcp/<userId>/<organizationId>/sse"
-```
-
-```bash Built from parts
-export RINGEE_BACKEND_URL="https://api.ringee.io"
-export RINGEE_USER_ID="<userId>"
-export RINGEE_ORG_ID="<organizationId>"   # optional
+```bash With an existing key
+echo "$RINGEE_KEY" | ringee login --with-token
 ```
 
 ```bash Self-hosted
-export RINGEE_BACKEND_URL="https://ringee-api.example.com"
-export RINGEE_USER_ID="<userId>"
+ringee login --backend-url https://ringee-api.example.com
 ```
 
 </CodeGroup>
 
-<Note>
-`RINGEE_BACKEND_URL` tolerates a trailing `/api` — the CLI strips it before building the path, so both `https://api.ringee.io` and `https://api.ringee.io/api` work.
-</Note>
+The CLI also prints the URL instead of opening a browser when it runs over SSH, in CI, without a terminal, in a headless Linux session or with `RINGEE_NO_BROWSER` set. `--with-token` reads a key you already created from stdin, checks it with Ringee and saves it.
 
-<Warning>
-The MCP URL is a credential for that workspace. Keep it in your shell profile or secret manager, not in a committed `.env` or a shared script.
-</Warning>
+### Where the login is saved
 
-## Verify
+The login is saved in `credentials.json` inside:
+
+| Condition                  | Directory                                        |
+| -------------------------- | ------------------------------------------------ |
+| `RINGEE_CONFIG_DIR` is set | That directory                                   |
+| Windows                    | `%APPDATA%\ringee`                               |
+| macOS and Linux            | `$XDG_CONFIG_HOME/ringee`, or `~/.config/ringee` |
+
+The directory is created readable only by you, and the file with mode `0600`. On macOS and Linux, the CLI refuses to save into a directory that is a symlink, belongs to another user or is writable by other users.
+
+### Log out
 
 ```bash
-ringee config show    # resolved connection, token masked
-ringee config check   # connect and list every tool the server exposes
+ringee logout
 ```
 
-`config check` is the fastest way to answer "is my Ringee connection working?" — if it prints tools, every other command will work, and so will any MCP client pointed at the same URL.
+`logout` revokes this terminal's API key and deletes the saved login. If Ringee cannot be reached, the CLI still deletes the saved login and tells you to revoke the key from the dashboard.
+
+## Check the connection
+
+```bash
+ringee whoami          # account, active workspace and API key prefix
+ringee workspace list  # every workspace you can use; the active one is marked
+ringee config show     # the resolved connection and where it came from, key masked
+ringee config check    # connect and list every tool the server exposes
+```
+
+`config check` is the fastest way to answer "is my Ringee connection working?" If it prints tools, every other command works, and so does any MCP client that uses the same key.
+
+## Environment variables
+
+Environment variables win over a saved login, so a CI job or an agent harness is never silently redirected.
+
+<ParamField body="RINGEE_API_KEY" type="string">
+  A personal API key (`ringee_sk_…`). Create one under **Integrations →
+  Connectors → API keys**. The CLI connects to `<RINGEE_BACKEND_URL>/api/mcp`.
+</ParamField>
+
+<ParamField
+  body="RINGEE_BACKEND_URL"
+  type="string"
+  default="https://api.ringee.io"
+>
+  Your Ringee API origin, for self-hosted deployments. A trailing `/api` is
+  ignored, so `https://api.ringee.io` and `https://api.ringee.io/api` both work.
+</ParamField>
+
+<ParamField body="RINGEE_MCP_URL" type="string">
+  An explicit MCP URL. Use a [connection URL](/mcp/connect#connection-urls), or
+  the plain endpoint together with `RINGEE_API_KEY`. A URL ending in `/sse` uses
+  SSE; any other uses Streamable HTTP. Takes precedence over everything else.
+</ParamField>
+
+<ParamField body="RINGEE_CONFIG_DIR" type="string">
+  Where `ringee login` saves its credentials.
+</ParamField>
+
+<ParamField body="RINGEE_NO_BROWSER" type="string">
+  Any value makes `ringee login` print the URL instead of opening a browser.
+</ParamField>
+
+```bash CI
+export RINGEE_API_KEY="ringee_sk_…"   # from your secret store
+ringee whoami
+ringee contacts search acme --json
+```
+
+<Warning>
+  An API key acts as you. Keep it in a secret manager or CI secret, never in a
+  committed `.env` file or a shared script.
+</Warning>
+
+### Retired variables
+
+`RINGEE_USER_ID` and `RINGEE_ORG_ID`, combined with `RINGEE_BACKEND_URL`, build an MCP URL with your ids in it. Those URLs are retired and return `410 Gone`. Unset both variables.
+
+<Note>
+  In CLI 0.3.0, `RINGEE_BACKEND_URL` plus `RINGEE_USER_ID` take precedence over
+  a saved login, so a leftover variable breaks every command. From 0.4.0 the CLI
+  warns and uses your saved login or `RINGEE_API_KEY` instead.
+</Note>
 
 ## Choosing a workspace
 
-The URL sets your starting workspace, but it is not a lock. Anything that changes the active workspace — the dashboard switcher, an assistant calling `switch_workspace` — applies to the CLI too, because the active workspace is stored server-side.
+An API key does not pin a workspace. Ringee stores your active workspace on the server and every client that uses your keys shares it, so a switch made in Claude also applies to the CLI.
+
+```bash
+ringee workspace use "Acme Sales"   # an organization's exact name or its id
+ringee workspace use personal
+```
 
 <Tip>
-Seeing results you did not expect? Your active workspace has probably changed. See [Workspaces](/mcp/workspaces).
+  Seeing results you did not expect? Your active workspace has probably changed.
+  Run `ringee whoami`. See [Workspaces](/mcp/workspaces).
 </Tip>
 
 ## Errors
 
-| Message | Fix |
-|---|---|
-| `Missing Ringee connection config` | Set `RINGEE_MCP_URL`, or `RINGEE_BACKEND_URL` **and** `RINGEE_USER_ID`. |
-| Connection refused or timeout | Confirm the backend is reachable from this machine and the URL includes `/api/mcp/…/sse`. |
-| Empty tool list from `config check` | The URL resolved but the ids do not match a real user or organization. Re-run `GET /api/mcp/connection-info`. |
+| Message                                          | Fix                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `You're not logged in to Ringee.`                | Run `ringee login`, or set `RINGEE_API_KEY`.                                                      |
+| `This Ringee connection URL was retired` (`410`) | Unset `RINGEE_USER_ID` and `RINGEE_ORG_ID`, or replace `RINGEE_MCP_URL` with a connection URL.    |
+| `This API key has been revoked`                  | Run `ringee login` again, or create a new key.                                                    |
+| `Invalid API key`                                | Check that the whole `ringee_sk_…` value was copied.                                              |
+| Connection refused or timeout                    | Confirm the backend is reachable from this machine and `RINGEE_BACKEND_URL` is its public origin. |
 
 ## Next steps
 

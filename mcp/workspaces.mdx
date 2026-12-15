@@ -1,6 +1,6 @@
 ---
 title: Workspaces
-description: 'How personal and organization scoping works over MCP'
+description: "How personal and organization scoping works over MCP"
 ---
 
 Every read and write through MCP is scoped to exactly one **workspace**: the user's personal account, or one organization they belong to.
@@ -11,23 +11,31 @@ A Ringee user often has both a personal account and membership in one or more or
 
 ## The active workspace
 
-The MCP connection starts in the workspace encoded in your URL:
+A personal API key and a connection URL do not pin a workspace. Ringee stores one **active workspace** per user and reads it again on every request. A new user starts in their personal workspace.
 
-| URL | Starting workspace |
-|---|---|
-| `/api/mcp/<userId>/sse` | Personal |
-| `/api/mcp/<userId>/<organizationId>/sse` | That organization |
+| What changes it                                         | Example                               |
+| ------------------------------------------------------- | ------------------------------------- |
+| The assistant calls `switch_workspace`                  | "Switch to Acme Sales"                |
+| You run `ringee workspace use` in the CLI               | `ringee workspace use "Acme Sales"`   |
+| You choose a workspace while authorizing `ringee login` | The browser page asks which workspace |
 
-From there the assistant can move freely:
+The dashboard's workspace switcher does **not** change it. Every client that uses your API keys shares the same active workspace, so a switch made in Claude also applies to the CLI.
+
+From any client the assistant can check and change it:
 
 ```text
-list_workspaces   → see every option and which one is active
+who_am_i          → the account and active workspace behind the credential
+list_workspaces   → every option and which one is active
 switch_workspace  → change it
 ```
 
 <Info>
-Switching takes effect for **subsequent** requests. It is persisted server-side, so it survives across sessions and clients until it is changed again.
+  Switching takes effect for **subsequent** requests. It persists across
+  sessions and clients until it is changed again. If you lose access to the
+  active organization, Ringee falls back to your personal workspace.
 </Info>
+
+ChatGPT connectors behave the same way, except that an organization named in the OAuth token takes precedence over the stored choice.
 
 ## Typical exchange
 
@@ -44,29 +52,37 @@ Assistant: (list_workspaces) You have a personal account and two organizations:
 `switch_workspace` accepts an organization id or an exact, case-insensitive organization name, so the assistant can pass what the user actually said. Pass `personal` to return to the personal account.
 
 <Note>
-The id is resolved against the user's real memberships. An id the user does not belong to is rejected — an assistant cannot switch into a workspace the user has no access to.
+  The id is resolved against the user's real memberships. An id the user does
+  not belong to is rejected — an assistant cannot switch into a workspace the
+  user has no access to.
 </Note>
 
 ## What scoping affects
 
-| Area | Behavior |
-|---|---|
-| Contacts | Searches, creates and updates apply only to the active workspace. |
-| Calls | `list_calls` returns that workspace's calls only. |
-| Call sessions | Created under the active workspace, and only its sessions can be read or revoked. |
-| Leads | Search jobs, reveals and imports belong to the active workspace. |
-| Caller IDs and credits | Resolved from the active workspace. |
+| Area                   | Behavior                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| Contacts               | Searches, creates and updates apply only to the active workspace.                 |
+| Calls                  | `list_calls` returns that workspace's calls only.                                 |
+| Call sessions          | Created under the active workspace, and only its sessions can be read or revoked. |
+| Leads                  | Search jobs, reveals and imports belong to the active workspace.                  |
+| Caller IDs and credits | Resolved from the active workspace.                                               |
 
 ## Organization roles
 
-Ringee organizations have roles (admin, member, freelancer) that gate parts of the product. MCP goes through the same service layer as the dashboard, so those rules apply identically — an action the user cannot perform in the UI fails over MCP too.
+Organization members are **admins** or **members**. MCP goes through the same service layer as the dashboard, so the same rules apply. An action the user cannot perform in the dashboard fails over MCP too.
+
+- A member who is not an admin reaches only their own calls, transcripts, recordings and call sessions. Their analytics cover only their own calls.
+- Campaign status changes, lead additions and removals, and lead qualification agent setup require an admin.
+- In a personal workspace, the owner has full access.
 
 ## Duplicate contacts across workspaces
 
 Phone-number uniqueness is enforced **within** a workspace, not across them. The same person can exist as a contact in your personal account and in an organization; they are separate records with separate call histories.
 
 <Tip>
-If an assistant reports "contact already exists" for a number you cannot find, check the active workspace first — you are probably looking at a different one.
+  If an assistant reports "contact already exists" for a number you cannot find,
+  check the active workspace first — you are probably looking at a different
+  one.
 </Tip>
 
 ## Next steps

@@ -1,10 +1,10 @@
 ---
 title: AI Voice Agents API
 sidebarTitle: API reference
-description: "Public API endpoints for listing AI Voice Agents, starting calls and reading results"
+description: "Public API endpoints for AI Voice Agents: list agents, start and cancel calls, read results and set up lead qualification"
 ---
 
-Use the AI Voice Agents Public API to start autonomous calls from your server and read their structured results. Agent creation, configuration, knowledge sources and browser testing remain in the Ringee dashboard.
+Use the AI Voice Agents Public API to start autonomous calls from your server and read their structured results. You can also create Lead Qualification agents and tune their qualification settings. Other agent types, knowledge sources and browser testing stay in the Ringee dashboard.
 
 ## Authentication and base URL
 
@@ -28,19 +28,27 @@ Send the key in exactly one of those headers. A request containing both is rejec
   browser code, logs or a client application.
 </Warning>
 
-For self-hosting, replace `https://api.ringee.io` with `PUBLIC_BACKEND_URL`. The integration determines the user and organization; the API never accepts a client-supplied workspace id as authorization.
+For self-hosting, replace `https://api.ringee.io` with `PUBLIC_BACKEND_URL`. The integration determines the user and workspace; the API never accepts a client-supplied workspace id as authorization.
 
-AI Voice Agents require an organization-scoped Custom Integration. A personal-workspace key is valid for other Public API capabilities but returns `403` on these routes.
+AI Voice Agents are available in organization workspaces, and in personal workspaces enrolled in the AI Voice Agents pilot. Any other personal-workspace key returns `403` on these routes.
 
 ## Endpoints
 
-| Method | Path                                     | Purpose                                  |
-| ------ | ---------------------------------------- | ---------------------------------------- |
-| `GET`  | `/api/v1/ai-voice-agents`                | List agents and their accepted variables |
-| `GET`  | `/api/v1/ai-voice-agents/phone-numbers`  | List eligible caller numbers             |
-| `POST` | `/api/v1/ai-voice-agents/:agentId/calls` | Start one real, billed call              |
-| `GET`  | `/api/v1/ai-voice-agents/:agentId/calls` | List calls for one agent                 |
-| `GET`  | `/api/v1/ai-voice-agents/calls/:callId`  | Read one normalized call result          |
+| Method  | Path                                                                                                                | Purpose                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `GET`   | [`/api/v1/ai-voice-agents`](/api-reference/ai-voice-agents/list-ai-voice-agents)                                    | List agents and their accepted variables  |
+| `GET`   | [`/api/v1/ai-voice-agents/:agentId`](/api-reference/ai-voice-agents/get-an-ai-voice-agent)                          | Read one agent                            |
+| `GET`   | [`/api/v1/ai-voice-agents/phone-numbers`](/api-reference/ai-voice-agents/list-eligible-caller-numbers)              | List eligible caller numbers              |
+| `POST`  | [`/api/v1/ai-voice-agents/:agentId/calls`](/api-reference/ai-voice-agents/start-an-ai-voice-agent-call)             | Start one real, billed call               |
+| `GET`   | [`/api/v1/ai-voice-agents/:agentId/calls`](/api-reference/ai-voice-agents/list-calls-for-an-ai-voice-agent)         | List calls for one agent                  |
+| `GET`   | [`/api/v1/ai-voice-agents/calls/:callId`](/api-reference/ai-voice-agents/read-an-ai-voice-agent-call-result)        | Read one normalized call result           |
+| `POST`  | [`/api/v1/ai-voice-agents/calls/:callId/cancel`](/api-reference/ai-voice-agents/cancel-a-queued-call)               | Cancel a call that is still queued        |
+| `GET`   | [`/api/v1/ai-voice-agents/qualification/templates`](/api-reference/lead-qualification/list-qualification-templates) | List lead qualification templates         |
+| `POST`  | [`/api/v1/ai-voice-agents`](/api-reference/lead-qualification/create-a-qualification-agent)                         | Create a Lead Qualification agent         |
+| `PATCH` | [`/api/v1/ai-voice-agents/:agentId/qualification`](/api-reference/lead-qualification/update-qualification-settings) | Replace an agent's qualification settings |
+| `GET`   | [`/api/v1/ai-voice-agents/qualification/results`](/api-reference/lead-qualification/list-qualification-results)     | List structured qualification results     |
+
+Every route also has its own page in the Public API tab's **API reference**, with a request playground.
 
 ## List agents
 
@@ -49,7 +57,7 @@ curl "https://api.ringee.io/api/v1/ai-voice-agents?page=1&limit=20&type=appointm
   -H "X-Ringee-Api-Key: cik_live_xxxxxxxx…"
 ```
 
-`page` defaults to `1`; `limit` defaults to `20` and cannot exceed `100`. `type` can be `appointment_booking` or `reminders_notifications`.
+`page` defaults to `1`; `limit` defaults to `20` and cannot exceed `100`. `type` can be `lead_qualification`, `appointment_booking`, `reminders_notifications` or `receptionist`.
 
 ```json
 {
@@ -93,6 +101,8 @@ curl "https://api.ringee.io/api/v1/ai-voice-agents?page=1&limit=20&type=appointm
 
 The response excludes provider identifiers, credential references and callback secrets. Resolve `agentId`, `from_number_id` and required variables from this response before starting a call.
 
+`GET /api/v1/ai-voice-agents/:agentId` returns one agent with the variables its type accepts. Lead Qualification agents also return `qualificationConfig` and `qualificationVersion`.
+
 ## List caller numbers
 
 `GET /api/v1/ai-voice-agents/phone-numbers` returns the same `callerNumbers` entries as the list response, without the surrounding pagination object.
@@ -102,6 +112,7 @@ The response excludes provider identifiers, credential references and callback s
 ```bash
 curl -X POST "https://api.ringee.io/api/v1/ai-voice-agents/<agentId>/calls" \
   -H "X-Ringee-Api-Key: cik_live_xxxxxxxx…" \
+  -H "Idempotency-Key: crm-contact-42-demo-call-1" \
   -H "Content-Type: application/json" \
   -d '{
     "to": "+13055550123",
@@ -128,9 +139,16 @@ The response returns immediately:
 ```json
 {
   "id": "8ddf384a-9b9d-44dd-a120-23395b1f4c98",
-  "status": "initiating"
+  "status": "initiating",
+  "idempotent_replayed": false
 }
 ```
+
+| Status | Meaning                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `201`  | The call was created and dialing started.                                                                                                         |
+| `202`  | The call is `queued` until provider capacity frees up. Nothing has been dialed. The body adds `queued_at` and `expires_at`.                       |
+| `200`  | A replay of an earlier request with the same `Idempotency-Key`. The body is the original call, and the `Idempotent-Replayed: true` header is set. |
 
 `id` is the AI Voice Agent call id. Use it with the result endpoints. Outbound
 webhooks identify the underlying telephony call as `data.callId`;
@@ -138,7 +156,24 @@ webhooks identify the underlying telephony call as `data.callId`;
 `data.agentCallId`. Use `metadata.external_id` when you need one correlation id
 across every event type.
 
-Starting a call is non-idempotent. Each successful request creates a new call and can incur real usage. Do not automatically retry an ambiguous response.
+### Retry without dialing twice
+
+Each request without an `Idempotency-Key` creates a new call and can incur real usage. Generate one key per intended call, store it before the first attempt and reuse it when you retry. A repeat with the same key returns the original call instead of dialing again. Reusing a key for another agent or destination returns `422`. See [Retries and idempotency](/api/idempotency) for every case.
+
+### Cancel a queued call
+
+A queued call has not dialed yet. Withdraw it with:
+
+```bash
+curl -X POST "https://api.ringee.io/api/v1/ai-voice-agents/calls/<callId>/cancel" \
+  -H "X-Ringee-Api-Key: cik_live_xxxxxxxx…"
+```
+
+```json
+{ "id": "8ddf384a-9b9d-44dd-a120-23395b1f4c98", "status": "cancelled" }
+```
+
+A call that is already dialing, cancelled or expired returns `409` with `code: call_not_cancellable`. A queued call that is never dialed ends as `expired` at its `expires_at`.
 
 ## List and read calls
 
@@ -169,24 +204,67 @@ Both routes return the normalized public result shape:
 
 The list route wraps results in `{ data, total, page, limit }`. Post-call analysis can arrive shortly after the phone status becomes terminal, so poll again if `summary`, `sentiment` or `extracted_data` is still empty.
 
+`status` is one of `created`, `initiating`, `ringing`, `in_progress`, `completed`, `no_answer`, `busy`, `voicemail`, `failed`, `queued`, `cancelled` or `expired`. A `queued`, `cancelled` or `expired` call has not dialed anything. Results for Lead Qualification agents add `qualification` and `qualification_configuration_version` once the qualification is complete.
+
+## Lead qualification
+
+Lead Qualification agents ask a configured set of questions, score the answers and classify the lead, for example as Hot, Warm or Cold. You can set one up entirely through the API:
+
+<Steps>
+<Step title="Pick a template">
+
+`GET /api/v1/ai-voice-agents/qualification/templates` returns each template — `bant`, `basic`, `b2b`, `real_estate`, `agency`, `saas` and `custom` — with its complete `config`.
+
+</Step>
+
+<Step title="Create the agent">
+
+```bash
+curl -X POST "https://api.ringee.io/api/v1/ai-voice-agents" \
+  -H "X-Ringee-Api-Key: cik_live_xxxxxxxx…" \
+  -H "Content-Type: application/json" \
+  -d '{ "type": "lead_qualification", "name": "Qualifier", "qualificationTemplateId": "bant" }'
+```
+
+Creating an agent places no call and starts no automation.
+
+</Step>
+
+<Step title="Tune the settings">
+
+`PATCH /api/v1/ai-voice-agents/:agentId/qualification` with `{ "qualificationConfig": { … } }` replaces the questions, scoring, classifications and actions. Send the complete configuration, starting from the template's `config`. Ringee validates it and saves it as a new `qualificationVersion`; calls already placed keep the version they used.
+
+</Step>
+
+<Step title="Read the results">
+
+Start calls as usual. `GET /api/v1/ai-voice-agents/qualification/results` lists structured results with their contacts, and filters by `agentId`, `campaignId`, `classification`, `status`, `minScore`, `maxScore`, `from` and `to`. These query parameters are `camelCase`.
+
+</Step>
+</Steps>
+
+Creating an agent and changing its settings require the member who created the integration to be an administrator of the workspace. Unanswered, busy, voicemail and failed calls never classify a lead as Cold.
+
 ## Receive results by webhook
 
 Polling and outbound webhooks can be used together. Subscribe the same Custom
 Integration to the events you need:
 
-| Event                  | What it reports                                                 |
-| ---------------------- | --------------------------------------------------------------- |
-| `call.completed`       | The terminal phone detail for a completed or unanswered call    |
-| `call.failed`          | A terminal technical failure                                    |
-| `call.outcome.updated` | The normalized public outcome plus `data.call` telephony detail |
-| `callback.created`     | A callback the live agent successfully scheduled                |
-| `meeting.created`      | A meeting the live agent successfully booked                    |
-| `recording.ready`      | The processed recording                                         |
+| Event                          | What it reports                                                                              |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `call.completed`               | The terminal phone detail for a completed or unanswered call                                 |
+| `call.failed`                  | A terminal technical failure                                                                 |
+| `call.outcome.updated`         | The normalized public outcome plus the full `data.call` detail                               |
+| `callback.created`             | A callback the live agent successfully scheduled                                             |
+| `meeting.created`              | A meeting the live agent successfully booked                                                 |
+| `recording.ready`              | The processed recording                                                                      |
+| `lead.qualification.completed` | A saved qualification result; `lead.qualified` or `lead.disqualified` follow when they apply |
 
 When the start request contains `metadata.external_id` or
 `metadata.externalId`, each call-linked event exposes the value as
 `data.externalId`. It also includes `data.user` and the AI Voice Agent reference
-under `data.agent` when those actors can be resolved.
+under `data.agent` when those actors can be resolved. See the [Event
+reference](/api/events-reference).
 
 <Note>
   The result API and webhook contract use the same canonical outcome names,
@@ -197,16 +275,19 @@ under `data.agent` when those actors can be resolved.
 
 ## Common errors
 
-| Status | Meaning                                                                                                       |
-| ------ | ------------------------------------------------------------------------------------------------------------- |
-| `400`  | Invalid pagination, number or variables; no usable caller number; the agent is not ready; or provider failure |
-| `401`  | Missing, malformed, unknown or disabled Custom Integration API key, or both supported auth headers were sent  |
-| `403`  | The integration is personal-scoped, calling is disabled, the number is on DNC or credits are unavailable      |
-| `404`  | The agent, call or caller number does not belong to the integration's organization                            |
+| Status | Meaning                                                                                                                                                                                                              |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Invalid pagination, number or variables; no usable caller number; the agent is not ready; a malformed `Idempotency-Key`; or provider failure                                                                         |
+| `401`  | Missing, malformed, unknown or disabled Custom Integration API key, or both supported auth headers were sent                                                                                                         |
+| `403`  | The workspace has no AI Voice Agents, calling is disabled, the number is on DNC, credits are unavailable, or an admin-only qualification change was sent by a non-admin integration                                  |
+| `404`  | The agent, call or caller number does not belong to the integration's workspace                                                                                                                                      |
+| `409`  | Cancelling a call that is no longer queued (`call_not_cancellable`), or retrying a key whose first attempt stopped before dialing (`idempotency_key_failed`, `idempotency_key_cancelled`, `idempotency_key_expired`) |
+| `422`  | The `Idempotency-Key` was already used for a different agent or destination                                                                                                                                          |
+| `429`  | Dispatch capacity is exhausted; the body can include `retryAfterMs`                                                                                                                                                  |
 
-## Configuration stays in the dashboard
+## What stays in the dashboard
 
-The Public API intentionally exposes execution, not agent administration. Create, edit, enable, disable, test and delete agents in the Ringee dashboard, then use their ids from `GET /api/v1/ai-voice-agents` in your server integration.
+Create, edit, enable, disable, test and delete Appointment Booking, Reminders and Receptionist agents in the Ringee dashboard, then use their ids from `GET /api/v1/ai-voice-agents` in your server integration. Knowledge sources, voices and browser tests are also dashboard-only.
 
 ## Next steps
 
@@ -216,6 +297,9 @@ The Public API intentionally exposes execution, not agent administration. Create
   </Card>
   <Card title="Calls and results" icon="phone" href="/voice-agents/calls">
     Understand status, outcomes, polling and billing
+  </Card>
+  <Card title="Retries and idempotency" icon="rotate" href="/api/idempotency">
+    Retry a paid call without dialing twice
   </Card>
   <Card title="Outbound webhooks" icon="webhook" href="/api/outbound-webhooks">
     Receive terminal, outcome and artifact events

@@ -1,11 +1,61 @@
 ---
-title: Logs and errors
-description: "Debug inbound events and outbound deliveries"
+title: Errors and logs
+description: "Handle Public API errors and debug inbound events and outbound deliveries"
 ---
 
-Accepted inbound events and queued outbound deliveries are inspectable from the dashboard or the management API. A duplicate inbound `eventId` is returned as `skipped` without creating another row, and the immediate `test.ping` action is not stored as a delivery.
+This page covers the errors the Public API returns, and how to debug inbound events and outbound deliveries.
 
-## Where to look
+## Public API errors
+
+Every error is a JSON body with the HTTP status repeated in `statusCode`:
+
+```json
+{
+  "statusCode": 409,
+  "message": "Only a queued call can be cancelled.",
+  "error": "Conflict",
+  "code": "call_not_cancellable"
+}
+```
+
+- `message` is a string, or an array of strings when a request has several problems.
+- `code` is a machine-readable reason. Operations that send one document it in the API reference. Branch on `code` when it is present, never on the text of `message`.
+
+Validation errors list every problem at once and map each field to its message:
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": [
+    "Invalid ISO datetime",
+    "Too small: expected array to have >=1 items"
+  ],
+  "fields": {
+    "scheduledAt": "Invalid ISO datetime",
+    "leads": "Too small: expected array to have >=1 items"
+  }
+}
+```
+
+| Status | Meaning                                                                                                           | What to do                                                                           |
+| ------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `400`  | The request is invalid. Creating a contact whose number already exists also returns `400 Contact already exists`. | Fix the request. Use `PUT /api/v1/contacts` to create or update by phone number.     |
+| `401`  | The key is missing, malformed, rotated or disabled, or the request sent both authentication headers.              | Check the key and the integration's status. Send one authentication header.          |
+| `403`  | The workspace or the integration's creator lacks access, such as campaigns in a personal workspace.               | Check the workspace type, and that the integration's creator is still an admin.      |
+| `404`  | No such record in the integration's workspace. A record from another workspace gets the same answer.              | Check the id and the workspace. Resolve ids from Ringee responses, never guess them. |
+| `409`  | The record's state does not allow the change, such as `call_not_cancellable` or an `idempotency_key_…` refusal.   | Read `code`. See [Retries and idempotency](/api/idempotency).                        |
+| `422`  | An `Idempotency-Key` was reused for a different call.                                                             | Use a new key for a new call.                                                        |
+| `429`  | More than 600 requests in 60 seconds from this integration, or AI Voice Agent dispatch capacity is exhausted.     | Wait for `Retry-After` seconds, or `retryAfterMs` on Start Call, then retry.         |
+| `5xx`  | Ringee could not complete the request.                                                                            | Retry with backoff. For Start Call, retry only with the same `Idempotency-Key`.      |
+
+The `401` messages are the same as for inbound events below, plus `Send the API key in either X-Ringee-Api-Key or Authorization, not both`.
+
+## Logs
+
+Accepted inbound events and queued outbound deliveries are inspectable from the dashboard or the management API. A duplicate inbound `eventId` is returned as `skipped` without creating another row, and the immediate `test.ping` action is not stored as a delivery. Public API requests to `/api/v1` are not logged there.
+
+### Where to look
 
 | Symptom                                   | Look at                                                          |
 | ----------------------------------------- | ---------------------------------------------------------------- |
@@ -14,9 +64,9 @@ Accepted inbound events and queued outbound deliveries are inspectable from the 
 | Ringee called you but nothing was created | Your own idempotency table — the event was probably deduplicated |
 | Everything stopped at once                | Integration status, and whether the API key was rotated          |
 
-In the dashboard: **Integrations → Custom Integrations → Configure**, then the inbound and outbound log tabs.
+In the dashboard: open **Integrations → Custom Integrations**, click **Configure** on the integration, then **Logs → Inbound** or **Logs → Outbound**.
 
-## Log endpoints
+### Log endpoints
 
 Both require an admin dashboard session and return newest-first arrays.
 
@@ -34,8 +84,8 @@ GET /api/integrations/custom/:id/outbound-logs?limit=50&cursor=…
 <Note>
   Outbound logging is one aggregate row per delivery, not one row per attempt.
   `attemptCount` counts failed attempts and `lastError` stores only the most
-  recent failure. HTTP status and latency are returned by **Test webhook**, but
-  are not persisted for each queued attempt.
+  recent failure. HTTP status and latency are returned by the **Test** button,
+  but are not persisted for each queued attempt.
 </Note>
 
 ## Inbound errors
@@ -101,7 +151,7 @@ A delivery is retried when your endpoint returns a non-2xx status, times out aft
 | Timeout or network error     | No response within 15 seconds, or the host could not be reached. |
 | `integration not found`      | The integration was deleted while the delivery was queued.       |
 | `integration disabled`       | The integration's status is no longer `active`.                  |
-| `no outbound URL configured` | Returned by **Test webhook** when no URL is set.                 |
+| `no outbound URL configured` | Returned by **Test** when no destination URL is set.             |
 
 After 10 failed attempts the delivery is marked `failed`. Ringee sends email and device push notifications to the integration owner or organization admins, throttled to at most one alert per integration every six hours.
 

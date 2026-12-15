@@ -4,23 +4,31 @@ sidebarTitle: CLI
 description: "Run AI voice agent calls from a terminal or shell-capable agent"
 ---
 
-The `ringee` CLI wraps the three AI Voice Agent MCP tools and adds a mandatory `--yes` gate before it starts a real call.
+The `ringee` CLI wraps the AI Voice Agent MCP tools and adds a mandatory `--yes` gate before it starts or cancels a real call.
 
-## Configure an organization workspace
+## Connect to a workspace with AI Voice Agents
 
 ```bash
 npm i -g ringee
-export RINGEE_MCP_URL="https://api.ringee.io/api/mcp/<userId>/<organizationId>/sse"
-ringee config check
+ringee login
+ringee workspace use "Acme Sales"   # an organization, or a pilot personal workspace
+ringee whoami
 ```
 
-AI Voice Agents fail in a personal workspace. See [CLI configuration](/cli/configuration) if you build the URL from `RINGEE_BACKEND_URL`, `RINGEE_USER_ID` and `RINGEE_ORG_ID` instead.
+AI Voice Agents work in organization workspaces and in personal workspaces enrolled in the pilot. In CI, set `RINGEE_API_KEY` instead of logging in. See [CLI configuration](/cli/configuration).
+
+<Note>
+  `voice-agents get`, `calls`, `cancel-call`, `templates`,
+  `create-qualification`, `update-qualification`, `qualifications` and the
+  `--idempotency-key` flag require CLI 0.4.0 or later.
+</Note>
 
 ## List agents
 
 ```bash
 ringee voice-agents list
-ringee voice-agents list --json
+ringee voice-agents list --type lead_qualification --json
+ringee voice-agents get <agentId>
 ```
 
 The readable output includes:
@@ -42,13 +50,14 @@ ringee voice-agents call <agentId> \
   --yes
 ```
 
-| Option               |  Required | Meaning                                                         |
-| -------------------- | --------: | --------------------------------------------------------------- |
-| `--to <phone>`       |       Yes | E.164 destination                                               |
-| `--from <numberId>`  | Sometimes | Eligible Ringee number when the agent has no resolvable default |
-| `--var <name=value>` |   By type | Dynamic variable; repeat the flag for several values            |
-| `--external-id <id>` |        No | Stored as `metadata.external_id` and echoed in the result       |
-| `-y, --yes`          |       Yes | Confirms the real, billed call                                  |
+| Option                    |  Required | Meaning                                                                        |
+| ------------------------- | --------: | ------------------------------------------------------------------------------ |
+| `--to <phone>`            |       Yes | E.164 destination                                                              |
+| `--from <numberId>`       | Sometimes | Eligible Ringee number when the agent has no resolvable default                |
+| `--var <name=value>`      |   By type | Dynamic variable; repeat the flag for several values                           |
+| `--external-id <id>`      |        No | Stored as `metadata.external_id` and echoed in the result                      |
+| `--idempotency-key <key>` |        No | Reuse the same key when retrying this call; a repeat returns the original call |
+| `-y, --yes`               |       Yes | Confirms the real, billed call                                                 |
 
 Values may contain `=`; the CLI splits each `--var` only at the first one.
 
@@ -62,16 +71,41 @@ Values may contain `=`; the CLI splits each `--var` only at the first one.
 ```bash
 ringee voice-agents call-result <callId>
 ringee voice-agents call-result <callId> --json
+ringee voice-agents calls <agentId> --limit 20   # every call of one agent
 ```
 
 The human-readable form prints status, outcome, sentiment, summary and extracted fields. JSON also preserves `metadata` for workflow correlation.
 
+## Cancel a queued call
+
+When the provider is at capacity, a call starts as `queued` and nothing is dialed yet. Withdraw it before it dials:
+
+```bash
+ringee voice-agents cancel-call <callId> --yes
+```
+
+A call that is already dialing cannot be cancelled.
+
+## Lead qualification
+
+```bash
+ringee voice-agents templates                                   # bant, basic, b2b, real_estate, agency, saas, custom
+ringee voice-agents create-qualification --name Qualifier --template bant
+ringee voice-agents update-qualification <agentId> --config qualification.json
+ringee voice-agents qualifications --agent <agentId> --min-score 70
+```
+
+`--config` reads a complete qualification configuration from a JSON file; start from a template's `config`. Creating an agent and changing its settings require an organization admin. See [Lead qualification](/voice-agents/api-reference#lead-qualification).
+
 ## Script safely
 
 ```bash
+key="crm-contact-42-demo-call-1"   # store it with the CRM record before the first try
+
 result=$(ringee voice-agents call <agentId> \
   --to +13055550123 \
   --var first_name=Carlos \
+  --idempotency-key "$key" \
   --yes \
   --json)
 
@@ -79,7 +113,7 @@ call_id=$(printf '%s' "$result" | jq -r '.callId')
 ringee voice-agents call-result "$call_id" --json
 ```
 
-Do not automatically repeat the start command when its result is ambiguous. A retry can place a second call.
+If the start command fails or times out, run it again with the **same** `--idempotency-key`: Ringee returns the original call instead of dialing again. Without a key, a retry can place a second call.
 
 ## Next steps
 

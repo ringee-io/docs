@@ -8,8 +8,8 @@ Ringee exposes five ways to build on top of it. They are complementary—most re
 
 <CardGroup cols={2}>
   <Card title="Public API" icon="webhook" href="/api/overview">
-    Server to server. Sync CRM records, open a secure dialer and run AI Voice
-    Agents.
+    Server to server. Read and write contacts, calls and follow-ups, sync CRM
+    records, open a secure dialer and run AI Voice Agents.
   </Card>
   <Card title="Dialer SDK" icon="phone" href="/dialer-sdk/overview">
     Browser. Embed a real dialer inside your own web app.
@@ -31,6 +31,7 @@ Ringee exposes five ways to build on top of it. They are complementary—most re
 | -------------------------------------------------- | -------------------------------------------------- |
 | Log Ringee calls as activities in my CRM           | [Public API](/api/overview)                        |
 | Push my contacts into Ringee so they are callable  | [Public API — inbound events](/api/inbound-events) |
+| Read or change Ringee records from my server       | [Public API — quickstart](/api/quickstart)         |
 | Add a "Call" button with the least possible work   | [Click-to-call](/api/click-to-call)                |
 | Keep agents inside my product while they call      | [Dialer SDK](/dialer-sdk/overview)                 |
 | Build a completely custom call interface           | [Dialer SDK — headless](/dialer-sdk/headless)      |
@@ -42,13 +43,13 @@ Ringee exposes five ways to build on top of it. They are complementary—most re
 
 ## Side by side
 
-|                  | Public API                | Dialer SDK                | MCP                 | CLI                      | AI Voice Agents                             |
-| ---------------- | ------------------------- | ------------------------- | ------------------- | ------------------------ | ------------------------------------------- |
-| Runs in          | Your server               | The browser               | An AI client        | A shell                  | Ringee's backend                            |
-| Credential       | `cik_live_`               | `pk_live_`                | MCP URL or OAuth    | MCP URL                  | `cik_live_`, MCP URL or OAuth               |
-| Main purpose     | CRM sync and webhooks     | Human-operated calling UI | AI tool access      | Scripts and shell agents | Autonomous phone conversations              |
-| Places calls     | Human dialer and AI voice | Yes, over browser WebRTC  | AI voice calls only | AI voice calls only      | Yes, server-originated                      |
-| Receives results | Signed webhooks           | Live browser events       | Read on demand      | Read on demand           | Status, outcome, summary and extracted data |
+|                  | Public API                        | Dialer SDK                | MCP                           | CLI                      | AI Voice Agents                             |
+| ---------------- | --------------------------------- | ------------------------- | ----------------------------- | ------------------------ | ------------------------------------------- |
+| Runs in          | Your server                       | The browser               | An AI client                  | A shell                  | Ringee's backend                            |
+| Credential       | `cik_live_`                       | `pk_live_`                | `ringee_sk_` API key or OAuth | `ringee_sk_` API key     | `cik_live_`, `ringee_sk_` or OAuth          |
+| Main purpose     | Records, CRM sync and webhooks    | Human-operated calling UI | AI tool access                | Scripts and shell agents | Autonomous phone conversations              |
+| Places calls     | Human dialer and AI voice         | Yes, over browser WebRTC  | AI voice calls only           | AI voice calls only      | Yes, server-originated                      |
+| Receives results | Signed webhooks or read on demand | Live browser events       | Read on demand                | Read on demand           | Status, outcome, summary and extracted data |
 
 <Note>
   Human-operated calls still run over WebRTC in a browser or mobile app. AI
@@ -99,14 +100,14 @@ Subscribe to `call.completed`, `call.outcome.updated` and `recording.ready` and 
 
 ## Credentials at a glance
 
-| Credential   | Belongs to                     | Where it lives                    |
-| ------------ | ------------------------------ | --------------------------------- |
-| `cik_live_…` | Public API and AI Voice Agents | Your server only                  |
-| `whsec_…`    | Webhook verification           | Your server only                  |
-| `pk_live_…`  | Dialer SDK                     | Safe in the browser               |
-| MCP URL      | MCP and CLI                    | A secret manager or shell profile |
+| Credential    | Belongs to                                           | Where it lives                                |
+| ------------- | ---------------------------------------------------- | --------------------------------------------- |
+| `cik_live_…`  | Public API and AI Voice Agents; acts for a workspace | Your server only                              |
+| `whsec_…`     | Webhook verification                                 | Your server only                              |
+| `pk_live_…`   | Dialer SDK                                           | Safe in the browser                           |
+| `ringee_sk_…` | MCP and CLI; acts as one user                        | A secret manager, CI secret or `ringee login` |
 
-Create `cik_live_…`, `whsec_…` and `pk_live_…` credentials from **Integrations → Custom Integrations**. The MCP URL comes from `GET /api/mcp/connection-info`.
+Create `cik_live_…`, `whsec_…` and `pk_live_…` credentials from **Integrations → Custom Integrations**. Create `ringee_sk_…` API keys and MCP connection URLs from **Integrations → Connectors**, or run `ringee login`. See [Connect a client](/mcp/connect).
 
 <Warning>
   `cik_live_` and `pk_live_` look similar and are minted by the same
@@ -122,8 +123,8 @@ Every surface works against a self-hosted deployment. Replace `https://api.ringe
 | --------------- | ---------------------------------------------------------------------------------------------------- |
 | Public API      | Use your `BACKEND_URL` as the base                                                                   |
 | Dialer SDK      | Pass `apiUrl` (the API origin, without `/api`)                                                       |
-| MCP             | The URL from `GET /api/mcp/connection-info` already points at your host                              |
-| CLI             | Set `RINGEE_BACKEND_URL` or the full `RINGEE_MCP_URL`                                                |
+| MCP             | Point clients at `<BACKEND_URL>/api/mcp` with an API key                                             |
+| CLI             | Run `ringee login --backend-url <BACKEND_URL>`, or set `RINGEE_BACKEND_URL` with `RINGEE_API_KEY`    |
 | AI Voice Agents | Set a public `PUBLIC_BACKEND_URL`, configure the voice provider and keep the Temporal worker running |
 
 See the [Configuration reference](/configuration/reference) and [AI Voice Agents self-hosting](/voice-agents/self-hosting).

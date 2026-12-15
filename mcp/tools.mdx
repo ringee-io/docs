@@ -3,7 +3,7 @@ title: Tool reference
 description: "Every tool the Ringee MCP server exposes"
 ---
 
-The Ringee MCP server exposes 37 tools. Each is annotated with MCP trust hints so clients can decide when to ask for confirmation.
+The Ringee MCP server exposes 65 tools. Each is annotated with MCP trust hints so clients can decide when to ask for confirmation.
 
 Trust levels are colour-coded throughout this tab:
 
@@ -18,45 +18,73 @@ Trust levels are colour-coded throughout this tab:
   data
 </div>
 
-| Tool                                                      | Type                                                         | Spends credits    |
-| --------------------------------------------------------- | ------------------------------------------------------------ | ----------------- |
-| [`list_workspaces`](#list_workspaces)                     | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`switch_workspace`](#switch_workspace)                   | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`search_contacts`](#search_contacts)                     | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`get_contact`](#get_contact)                             | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`find_contacts_by_outcome`](#find_contacts_by_outcome)   | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`list_calls`](#list_calls)                               | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`create_contact`](#create_contact)                       | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`update_contact`](#update_contact)                       | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`delete_contact`](#delete_contact)                       | <span className="rg-badge rg-destructive">Destructive</span> | No                |
-| [`log_call_outcome`](#log_call_outcome)                   | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`create_callback`](#create_callback)                     | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`schedule_meeting`](#schedule_meeting)                   | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`create_call_session`](#create_call_session)             | <span className="rg-badge rg-sensitive">Sensitive</span>     | No                |
-| [`get_call_session`](#get_call_session)                   | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`update_call_session`](#update_call_session)             | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`delete_call_session`](#delete_call_session)             | <span className="rg-badge rg-destructive">Destructive</span> | No                |
-| [`search_leads`](#search_leads)                           | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`reveal_lead`](#reveal_lead)                             | <span className="rg-badge rg-sensitive">Sensitive</span>     | Provider only     |
-| [`import_leads_as_contacts`](#import_leads_as_contacts)   | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`list_campaigns`](#list_campaigns)                       | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`get_campaign`](#get_campaign)                           | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`update_campaign_status`](#update_campaign_status)       | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`list_campaign_leads`](#list_campaign_leads)             | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`add_campaign_leads`](#add_campaign_leads)               | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`delete_campaign_lead`](#delete_campaign_lead)           | <span className="rg-badge rg-destructive">Destructive</span> | No                |
-| [`get_campaign_analytics`](#get_campaign_analytics)       | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`get_call_analytics`](#get_call_analytics)               | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`get_day_activity`](#get_day_activity)                   | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`list_callbacks`](#list_callbacks)                       | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`list_dnc`](#list_dnc)                                   | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`add_to_dnc`](#add_to_dnc)                               | <span className="rg-badge rg-write">Write</span>             | No                |
-| [`remove_from_dnc`](#remove_from_dnc)                     | <span className="rg-badge rg-destructive">Destructive</span> | No                |
-| [`list_ai_pipelines`](#list_ai_pipelines)                 | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`get_ai_pipeline_results`](#get_ai_pipeline_results)     | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`list_ai_voice_agents`](#list_ai_voice_agents)           | <span className="rg-badge rg-read">Read</span>               | No                |
-| [`start_ai_voice_agent_call`](#start_ai_voice_agent_call) | <span className="rg-badge rg-sensitive">Sensitive</span>     | Ringee + provider |
-| [`get_ai_voice_agent_call`](#get_ai_voice_agent_call)     | <span className="rg-badge rg-read">Read</span>               | No                |
+| Tool                                                                  | Type                                                         | Spends credits    |
+| --------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------- |
+| [`who_am_i`](#who_am_i)                                               | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_workspaces`](#list_workspaces)                                 | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`switch_workspace`](#switch_workspace)                               | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`search_contacts`](#search_contacts)                                 | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_contact`](#get_contact)                                         | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`find_contacts_by_outcome`](#find_contacts_by_outcome)               | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`create_contact`](#create_contact)                                   | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`upsert_contact`](#upsert_contact)                                   | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`update_contact`](#update_contact)                                   | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`add_contact_note`](#add_contact_note)                               | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`delete_contact`](#delete_contact)                                   | <span className="rg-badge rg-destructive">Destructive</span> | No                |
+| [`list_tags`](#list_tags)                                             | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_contact_lists`](#list_contact_lists)                           | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_contact_list`](#get_contact_list)                               | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_contact_list_entries`](#list_contact_list_entries)             | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_calls`](#list_calls)                                           | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`search_calls`](#search_calls)                                       | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_call`](#get_call)                                               | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_dispositions`](#list_dispositions)                             | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`log_call_outcome`](#log_call_outcome)                               | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`create_callback`](#create_callback)                                 | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`list_callbacks`](#list_callbacks)                                   | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`reschedule_callback`](#reschedule_callback)                         | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`complete_callback`](#complete_callback)                             | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`cancel_callback`](#cancel_callback)                                 | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`schedule_meeting`](#schedule_meeting)                               | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`list_meetings`](#list_meetings)                                     | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_meeting`](#get_meeting)                                         | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`update_meeting`](#update_meeting)                                   | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`cancel_meeting`](#cancel_meeting)                                   | <span className="rg-badge rg-destructive">Destructive</span> | No                |
+| [`create_call_session`](#create_call_session)                         | <span className="rg-badge rg-sensitive">Sensitive</span>     | No                |
+| [`list_call_sessions`](#list_call_sessions)                           | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_call_session`](#get_call_session)                               | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`update_call_session`](#update_call_session)                         | <span className="rg-badge rg-sensitive">Sensitive</span>     | No                |
+| [`delete_call_session`](#delete_call_session)                         | <span className="rg-badge rg-destructive">Destructive</span> | No                |
+| [`search_leads`](#search_leads)                                       | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`reveal_lead`](#reveal_lead)                                         | <span className="rg-badge rg-sensitive">Sensitive</span>     | Provider only     |
+| [`import_leads_as_contacts`](#import_leads_as_contacts)               | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`list_campaigns`](#list_campaigns)                                   | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_campaign`](#get_campaign)                                       | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`update_campaign_status`](#update_campaign_status)                   | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`list_campaign_leads`](#list_campaign_leads)                         | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`add_campaign_leads`](#add_campaign_leads)                           | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`delete_campaign_lead`](#delete_campaign_lead)                       | <span className="rg-badge rg-destructive">Destructive</span> | No                |
+| [`get_campaign_analytics`](#get_campaign_analytics)                   | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_call_analytics`](#get_call_analytics)                           | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`query_call_analytics`](#query_call_analytics)                       | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_day_activity`](#get_day_activity)                               | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_dnc`](#list_dnc)                                               | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`check_dnc`](#check_dnc)                                             | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`add_to_dnc`](#add_to_dnc)                                           | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`remove_from_dnc`](#remove_from_dnc)                                 | <span className="rg-badge rg-destructive">Destructive</span> | No                |
+| [`list_ai_pipelines`](#list_ai_pipelines)                             | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_ai_pipeline_results`](#get_ai_pipeline_results)                 | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_ai_voice_agents`](#list_ai_voice_agents)                       | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`search_ai_voice_agents`](#search_ai_voice_agents)                   | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`get_ai_voice_agent`](#get_ai_voice_agent)                           | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`start_ai_voice_agent_call`](#start_ai_voice_agent_call)             | <span className="rg-badge rg-sensitive">Sensitive</span>     | Ringee + provider |
+| [`cancel_ai_voice_agent_call`](#cancel_ai_voice_agent_call)           | <span className="rg-badge rg-destructive">Destructive</span> | No                |
+| [`get_ai_voice_agent_call`](#get_ai_voice_agent_call)                 | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_ai_voice_agent_calls`](#list_ai_voice_agent_calls)             | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`list_qualification_templates`](#list_qualification_templates)       | <span className="rg-badge rg-read">Read</span>               | No                |
+| [`create_lead_qualification_agent`](#create_lead_qualification_agent) | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`update_lead_qualification_agent`](#update_lead_qualification_agent) | <span className="rg-badge rg-write">Write</span>             | No                |
+| [`list_lead_qualifications`](#list_lead_qualifications)               | <span className="rg-badge rg-read">Read</span>               | No                |
 
 <Note>
   `start_ai_voice_agent_call` places a real phone call and debits Ringee credits
@@ -69,11 +97,40 @@ Trust levels are colour-coded throughout this tab:
 - Phone numbers are **E.164**: `+14155552671`.
 - Dates and times are **ISO-8601 with a timezone offset**: `2026-05-23T14:30:00-04:00`.
 - Ids are UUIDs returned by other tools. Never invent one.
-- Paginated tools accept `page` (1-based, default `1`) and `limit` (default `10`, max `50`).
+- Paginated tools accept `page` (1-based, default `1`) and `limit` (default `10`, max `50`). AI Voice Agent lists and lead qualification results allow up to `100`.
+- Inside an organization, a member who is not an admin reaches only their own calls, recordings, call sessions, meetings, callbacks and qualification results.
+
+### Results and refusals
+
+Every tool returns one JSON object as a text block, and the same object in `structuredContent`. When Ringee refuses an action, the result has `isError: true` and the object carries `ok: false`, an `error` message and a `code`:
+
+```json
+{ "ok": false, "error": "Contact not found", "code": "not_found" }
+```
+
+| `code`                 | Meaning                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `validation_failed`    | An argument is invalid or missing                    |
+| `unauthorized`         | The credential is missing, invalid or revoked        |
+| `forbidden`            | The user or workspace lacks access to this operation |
+| `not_found`            | No such record in the active workspace               |
+| `insufficient_credits` | The workspace has no credits for this action         |
+| `conflict`             | The record's state does not allow the change         |
+| `rate_limited`         | Too many requests; try again later                   |
+| `unavailable`          | A dependency is temporarily unavailable              |
+| `operation_failed`     | Any other refusal                                    |
+
+Some refusals carry a more specific `code`, such as `call_not_cancellable` or `idempotency_key_failed`. Older servers can return `ok: false` without setting `isError`, so check both.
 
 ---
 
 ## Workspaces
+
+### `who_am_i`
+
+Returns the identity and active workspace behind the caller's credential. Use it to check where the next action will land.
+
+Takes no parameters.
 
 ### `list_workspaces`
 
@@ -204,6 +261,34 @@ Patches an existing contact. Only the fields you send change.
 
 All other fields match `create_contact`. Ownership is verified before writing.
 
+### `upsert_contact`
+
+Finds the contact with this phone number in the active workspace, or creates it. Safe to repeat: on an existing contact, omitted fields and blank text keep their stored values, and `note` is saved only on creation. Returns the contact and whether it was `created`.
+
+<ParamField body="phoneNumber" type="string" required>
+  E.164. The key used to find or create the contact.
+</ParamField>
+<ParamField body="tagIds" type="string[]">
+  Replaces the contact's tags, up to 20 workspace tag UUIDs. Omit it to keep the
+  existing tags.
+</ParamField>
+<ParamField body="note" type="string">
+  Initial note, up to 2000 characters, saved only when the contact is created.
+</ParamField>
+
+All other fields match `create_contact`.
+
+### `add_contact_note`
+
+Appends a note to an existing contact. Each successful call adds a note, and Ringee emits `note.created`.
+
+<ParamField body="contactId" type="string (uuid)" required>
+  The contact. Resolve it with `search_contacts` first.
+</ParamField>
+<ParamField body="content" type="string" required>
+  Note text, up to 2000 characters.
+</ParamField>
+
 ### `delete_contact`
 
 <span className="rg-badge rg-destructive">Destructive</span>
@@ -225,6 +310,51 @@ Soft-deletes a contact by setting `deletedAt`.
   read the phone number back to the user, and get an explicit "yes, delete"
   before calling. Assistants must never auto-confirm.
 </Warning>
+
+### `list_tags`
+
+Lists the workspace's tags and their ids, for filtering and for `tagIds` on contact writes.
+
+Takes no parameters.
+
+### `list_contact_lists`
+
+Lists the contact lists visible to the user.
+
+<ParamField body="search" type="string">
+  Text to match against the list name, up to 100 characters.
+</ParamField>
+<ParamField body="page" type="number">
+  1-based page number.
+</ParamField>
+<ParamField body="limit" type="number">
+  Page size. Defaults to 10, max 50.
+</ParamField>
+
+### `get_contact_list`
+
+Reads one contact list's metadata and contact count.
+
+<ParamField body="listId" type="string (uuid)" required>
+  The list, from `list_contact_lists`.
+</ParamField>
+
+### `list_contact_list_entries`
+
+Lists the contacts in a list, each with the latest result logged for it in the list.
+
+<ParamField body="listId" type="string (uuid)" required>
+  The list, from `list_contact_lists`.
+</ParamField>
+<ParamField body="search" type="string">
+  Text to match against the contact, up to 100 characters.
+</ParamField>
+<ParamField body="page" type="number">
+  1-based page number.
+</ParamField>
+<ParamField body="limit" type="number">
+  Page size. Defaults to 10, max 50.
+</ParamField>
 
 ---
 
@@ -250,12 +380,40 @@ Returns calls in full detail: direction, status, timing, duration, logged outcom
 <ParamField body="dateTo" type="string (ISO-8601)">
   Only calls created at or before this.
 </ParamField>
+<ParamField body="campaignId" type="string">
+  A campaign UUID, or `none` for calls made outside any campaign.
+</ParamField>
 <ParamField body="page" type="number">
   1-based page number.
 </ParamField>
 <ParamField body="limit" type="number">
   Page size, max 50.
 </ParamField>
+
+### `search_calls`
+
+The same call history as `list_calls`, with an AI Voice Agent filter.
+
+<ParamField body="agentId" type="string">
+  An AI Voice Agent UUID, `any` for every AI Voice Agent call, or `none` for
+  calls placed by people.
+</ParamField>
+
+All other parameters match `list_calls`.
+
+### `get_call`
+
+Reads one call by id, with its outcome, recording and transcript when available.
+
+<ParamField body="callId" type="string (uuid)" required>
+  The call, from `list_calls` or `search_calls`.
+</ParamField>
+
+### `list_dispositions`
+
+Lists the workspace's dispositions — the results its people pick after a call, such as "Demo booked" — each with the canonical outcome it maps to. `isDefault` marks the ones the dialer offers by default.
+
+Takes no parameters.
 
 ### `log_call_outcome`
 
@@ -264,12 +422,20 @@ Records how a past call went.
 <ParamField body="callId" type="string (uuid)" required>
   An existing call belonging to the active workspace.
 </ParamField>
-<ParamField body="outcome" type="string" required>
-  One of the `CallOutcome` values listed under `find_contacts_by_outcome`.
+<ParamField body="outcome" type="string">
+  One of the `CallOutcome` values listed under `find_contacts_by_outcome`, plus
+  `no_conversation`. Required unless you send `dispositionId`.
+</ParamField>
+<ParamField body="dispositionId" type="string (uuid)">
+  One of the workspace's dispositions, from `list_dispositions`. The call's
+  outcome becomes the disposition's canonical outcome, and any `outcome` sent
+  with it is ignored.
 </ParamField>
 <ParamField body="outcomeNote" type="string">
-  Free-text note.
+  Free-text note, up to 2000 characters.
 </ParamField>
+
+Ringee emits `call.outcome.updated`.
 
 ### `create_callback`
 
@@ -287,6 +453,37 @@ Schedules a reminder to call a contact back. Creates a callback task and a remin
 <ParamField body="note" type="string">
   Free-text note.
 </ParamField>
+
+### `reschedule_callback`
+
+Moves a callback to a new future time.
+
+<ParamField body="callbackId" type="string (uuid)" required>
+  The callback, from `list_callbacks`.
+</ParamField>
+<ParamField body="scheduledAt" type="string (ISO-8601)" required>
+  New future time with offset.
+</ParamField>
+
+A callback whose time the contact agreed to on a call cannot be moved. Cancel it and create a new one.
+
+### `complete_callback`
+
+Marks a callback as completed and clears its pending reminders.
+
+<ParamField body="callbackId" type="string (uuid)" required>
+  The callback.
+</ParamField>
+
+### `cancel_callback`
+
+Cancels a callback and withdraws its pending reminders.
+
+<ParamField body="callbackId" type="string (uuid)" required>
+  The callback.
+</ParamField>
+
+All three refuse a callback that an AI Voice Agent is placing at that moment.
 
 ### `schedule_meeting`
 
@@ -316,14 +513,88 @@ Books a meeting. When the user has a Google or Microsoft calendar connected, the
 <ParamField body="calendarProvider" type="string">
   Calendar to sync with.
 </ParamField>
+<ParamField body="calendarId" type="string (uuid)">
+  The Ringee calendar to book on. Defaults to the workspace's global calendar,
+  which decides the available hours, time zone and capacity.
+</ParamField>
 <ParamField body="callId" type="string (uuid)">
-  Originating call.
+  Originating call. Sets that call's outcome to `meeting_booked`.
 </ParamField>
 
 <Info>
   This tool reaches an external system (calendar sync and email invites), so it
   is flagged `openWorldHint`.
 </Info>
+
+### `list_meetings`
+
+Lists the meetings visible to the user.
+
+<ParamField body="status" type="string">
+  `scheduled`, `completed`, `cancelled` or `rescheduled`.
+</ParamField>
+<ParamField body="calendarId" type="string (uuid)">
+  Only meetings on this Ringee calendar.
+</ParamField>
+<ParamField body="from" type="string (ISO-8601)">
+  Only meetings starting at or after this.
+</ParamField>
+<ParamField body="to" type="string (ISO-8601)">
+  Only meetings starting at or before this.
+</ParamField>
+<ParamField body="search" type="string">
+  Text to match, up to 100 characters.
+</ParamField>
+<ParamField body="page" type="number">
+  1-based page number.
+</ParamField>
+<ParamField body="limit" type="number">
+  Page size. Defaults to 10, max 50.
+</ParamField>
+
+### `get_meeting`
+
+Reads one meeting.
+
+<ParamField body="meetingId" type="string (uuid)" required>
+  The meeting, from `list_meetings`.
+</ParamField>
+
+### `update_meeting`
+
+Changes a meeting's time, length, title, location or notes, and updates the external calendar event when there is one. Only the fields you send change.
+
+<ParamField body="meetingId" type="string (uuid)" required>
+  The meeting.
+</ParamField>
+<ParamField body="scheduledAt" type="string (ISO-8601)">
+  New start time with offset.
+</ParamField>
+<ParamField body="duration" type="number">
+  Minutes, 5 to 480.
+</ParamField>
+<ParamField body="title" type="string">
+  Up to 200 characters.
+</ParamField>
+<ParamField body="location" type="string">
+  Address or video URL, up to 500 characters.
+</ParamField>
+<ParamField body="notes" type="string">
+  Up to 2000 characters.
+</ParamField>
+
+### `cancel_meeting`
+
+<span className="rg-badge rg-destructive">Destructive</span>
+
+Cancels a meeting and withdraws its external calendar event when there is one.
+
+<ParamField body="meetingId" type="string (uuid)" required>
+  The meeting.
+</ParamField>
+<ParamField body="confirm" type="true" required>
+  Must be `true`, after the user asked for the cancellation.
+</ParamField>
 
 ---
 
@@ -362,6 +633,20 @@ A **call session** is a queue of contacts plus a magic link that lets someone di
   and cannot be re-fetched. Share the URL exactly as returned, and only with
   someone authorized to call on the workspace's behalf.
 </Warning>
+
+### `list_call_sessions`
+
+Lists the visible call sessions with their status and expiry. Never returns magic links.
+
+<ParamField body="status" type="string">
+  `draft`, `ready`, `active`, `paused`, `completed`, `expired` or `revoked`.
+</ParamField>
+<ParamField body="page" type="number">
+  1-based page number.
+</ParamField>
+<ParamField body="limit" type="number">
+  Page size. Defaults to 10, max 50.
+</ParamField>
 
 ### `get_call_session`
 
@@ -659,6 +944,20 @@ Returns the numbers behind the dashboard overview: call volume, answer rate, out
   `agents`. Defaults to the first three.
 </ParamField>
 
+### `query_call_analytics`
+
+The same numbers as `get_call_analytics`, with two more filters.
+
+<ParamField body="utcOffset" type="string">
+  Offset such as `-04:00`, so presets like `today` follow the user's local day.
+</ParamField>
+<ParamField body="agentId" type="string">
+  An AI Voice Agent UUID, `any` for every AI Voice Agent call, or `none` for
+  calls placed by people.
+</ParamField>
+
+All other parameters match `get_call_analytics`.
+
 ### `get_day_activity`
 
 Returns calls, callbacks and meetings for one calendar day.
@@ -719,6 +1018,14 @@ Lists suppressed numbers with their reason, source and creation time.
   Page size, max 50.
 </ParamField>
 
+### `check_dnc`
+
+Checks whether one number is suppressed in the active workspace.
+
+<ParamField body="phoneNumber" type="string" required>
+  E.164 number.
+</ParamField>
+
 ### `add_to_dnc`
 
 Suppresses one or more numbers. Every future dial to them from this workspace is blocked. Existing entries are reported as duplicates.
@@ -774,7 +1081,7 @@ Returns context activation, last run, confidence, recommended actions and—when
 
 ## AI Voice Agents
 
-These tools require an organization workspace. See the focused [AI Voice Agents MCP guide](/voice-agents/mcp) for the complete flow.
+These tools work in organization workspaces and in personal workspaces enrolled in the AI Voice Agents pilot. See the focused [AI Voice Agents MCP guide](/voice-agents/mcp) for the complete flow.
 
 ### `list_ai_voice_agents`
 
@@ -782,6 +1089,29 @@ Lists agents, caller numbers and accepted variables by type.
 
 <ParamField body="limit" type="number">
   Defaults to 20, max 100.
+</ParamField>
+
+### `search_ai_voice_agents`
+
+Lists agents with paging and a type filter.
+
+<ParamField body="type" type="string">
+  `lead_qualification`, `appointment_booking`, `reminders_notifications` or
+  `receptionist`.
+</ParamField>
+<ParamField body="page" type="number">
+  1-based page number.
+</ParamField>
+<ParamField body="limit" type="number">
+  Page size, max 100.
+</ParamField>
+
+### `get_ai_voice_agent`
+
+Reads one agent's configuration summary and the variables its type accepts.
+
+<ParamField body="agentId" type="string (uuid)" required>
+  The agent.
 </ParamField>
 
 ### `start_ai_voice_agent_call`
@@ -806,18 +1136,121 @@ Starts a server-originated AI conversation and returns immediately with a call i
 <ParamField body="metadata" type="object">
   Free-form values echoed in the result.
 </ParamField>
+<ParamField body="idempotencyKey" type="string">
+  1–255 characters: letters, digits and `. _ : @ / + = ~ -`. Reuse it when
+  retrying the same call; a repeat returns the original call with
+  `idempotent_replayed: true`. Scoped to the user and active workspace.
+</ParamField>
 
 <Warning>
-  This is non-idempotent. Confirm the exact call with the user and do not retry
-  it blindly.
+  Without `idempotencyKey`, every successful call places a new phone call.
+  Confirm the exact call with the user, and retry only with the same key.
 </Warning>
+
+When the provider is at capacity, the call starts as `queued`: nothing has been dialed yet.
+
+### `cancel_ai_voice_agent_call`
+
+<span className="rg-badge rg-destructive">Destructive</span>
+
+Cancels a call that is still queued and has not been dialed.
+
+<ParamField body="callId" type="string (uuid)" required>
+  The queued call. Read it with `get_ai_voice_agent_call` first.
+</ParamField>
+<ParamField body="confirm" type="true" required>
+  Must be `true`, after the user asked for the cancellation.
+</ParamField>
+
+A call that is already dialing, cancelled or expired is refused with `code: call_not_cancellable`.
 
 ### `get_ai_voice_agent_call`
 
-Returns status, outcome, summary, sentiment, extracted data and metadata for one AI voice agent call.
+Returns status, outcome, summary, sentiment, extracted data and metadata for one AI voice agent call. Lead Qualification calls add `qualification` once it is complete.
 
 <ParamField body="callId" type="string (uuid)" required>
   From `start_ai_voice_agent_call`.
+</ParamField>
+
+### `list_ai_voice_agent_calls`
+
+Lists the calls one agent has made.
+
+<ParamField body="agentId" type="string (uuid)" required>
+  The agent.
+</ParamField>
+<ParamField body="page" type="number">
+  1-based page number.
+</ParamField>
+<ParamField body="limit" type="number">
+  Page size, max 100.
+</ParamField>
+
+### `list_qualification_templates`
+
+Lists the templates a Lead Qualification agent can start from — `bant`, `basic`, `b2b`, `real_estate`, `agency`, `saas` and `custom` — each with its complete configuration.
+
+Takes no parameters.
+
+### `create_lead_qualification_agent`
+
+Creates a Lead Qualification agent from a template. It places no call and starts no automation. Organization admins only.
+
+<ParamField body="name" type="string" required>
+  Agent name, 1 to 60 characters.
+</ParamField>
+<ParamField body="templateId" type="string">
+  `bant`, `basic`, `b2b`, `real_estate`, `agency`, `saas` or `custom`.
+</ParamField>
+<ParamField body="companyName" type="string">
+  Up to 120 characters.
+</ParamField>
+<ParamField body="companyDescription" type="string">
+  Up to 4000 characters.
+</ParamField>
+<ParamField body="voiceId" type="string">
+  The voice the agent speaks with.
+</ParamField>
+<ParamField body="qualificationConfig" type="object">
+  A complete qualification configuration, instead of the template's defaults.
+</ParamField>
+
+### `update_lead_qualification_agent`
+
+Replaces a qualification agent's questions, scoring, classifications and actions. Ringee validates the configuration and saves it as a new version; existing calls keep theirs. Organization admins only.
+
+<ParamField body="agentId" type="string (uuid)" required>
+  The Lead Qualification agent.
+</ParamField>
+<ParamField body="qualificationConfig" type="object" required>
+  The complete configuration. Start from the template's or the agent's current
+  one.
+</ParamField>
+
+### `list_lead_qualifications`
+
+Lists structured qualification results and their contacts. Unanswered calls are never classified Cold.
+
+<ParamField body="agentId" type="string (uuid)">
+  Only this agent's results.
+</ParamField>
+<ParamField body="classification" type="string">
+  A classification id, such as `hot`.
+</ParamField>
+<ParamField body="status" type="string">
+  `completed`, `incomplete`, `disqualified` or `in_progress`.
+</ParamField>
+<ParamField body="minScore" type="number">
+  Lowest score, 0 to 100.
+</ParamField>
+<ParamField body="maxScore" type="number">
+  Highest score, 0 to 100.
+</ParamField>
+<ParamField body="page" type="number">
+  1-based page number.
+</ParamField>
+<ParamField body="limit" type="number">
+  Page size, max 100.
 </ParamField>
 
 ---

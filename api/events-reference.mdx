@@ -5,20 +5,24 @@ description: "Every event Ringee sends to your application"
 
 All outbound events share the envelope described in [Outbound webhooks](/api/outbound-webhooks#delivery-format) and add `workspaceId` and `integrationId`.
 
-| Event                                           | Fires when                               | Subscription                                        |
-| ----------------------------------------------- | ---------------------------------------- | --------------------------------------------------- |
-| [`call.completed`](#call-completed)             | A call technically ended                 | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`call.outcome.updated`](#call-outcome-updated) | A person or AI agent produced an outcome | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`call.missed`](#call-missed)                   | An inbound call was not answered         | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`call.failed`](#call-failed)                   | A call failed technically                | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`note.created`](#note-created)                 | A note was added to a contact            | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`callback.created`](#callback-created)         | A callback was scheduled                 | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`meeting.created`](#meeting-created)           | A meeting was scheduled                  | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`recording.ready`](#recording-ready)           | A recording finished processing          | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`dnc.created`](#dnc-created)                   | A number was added to Do Not Call        | <span className="rg-badge rg-neutral">Opt in</span> |
-| [`test.ping`](#test-ping)                       | You click **Test webhook**               | <span className="rg-badge rg-out">Test only</span>  |
+| Event                                                        | Fires when                                   | Subscription                                        |
+| ------------------------------------------------------------ | -------------------------------------------- | --------------------------------------------------- |
+| [`call.completed`](#call-completed)                          | A call technically ended                     | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`call.outcome.updated`](#call-outcome-updated)              | A person or AI agent produced an outcome     | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`call.missed`](#call-missed)                                | An inbound call was not answered             | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`call.failed`](#call-failed)                                | A call failed technically                    | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`note.created`](#note-created)                              | A note was added to a contact                | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`callback.created`](#callback-created)                      | A callback was scheduled                     | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`meeting.created`](#meeting-created)                        | A meeting was scheduled                      | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`recording.ready`](#recording-ready)                        | A recording finished processing              | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`dnc.created`](#dnc-created)                                | A number was added to Do Not Call            | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`lead.qualification.completed`](#lead-qualification-events) | An AI Voice Agent finished qualifying a lead | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`lead.qualified`](#lead-qualification-events)               | The qualification found the lead qualified   | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`lead.disqualified`](#lead-qualification-events)            | The qualification disqualified the lead      | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`lead.qualification.updated`](#lead-qualification-events)   | An admin changed a lead's classification     | <span className="rg-badge rg-neutral">Opt in</span> |
+| [`test.ping`](#test-ping)                                    | You click **Test**                           | <span className="rg-badge rg-out">Test only</span>  |
 
-Select which events you receive in **Integrations → Custom Integrations → Configure → Settings**.
+Select which events you receive in **Integrations → Custom Integrations**: click **Configure** on the integration, then choose **Subscribed events** in the **Outbound** tab.
 
 ## Shared fields
 
@@ -26,14 +30,14 @@ Ringee enriches outbound payloads with actor and correlation data before it
 queues them. These fields are optional so a lookup failure never drops the
 event.
 
-| Field             | Shape or source                                                                                                 |
-| ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `data.user`       | `{ id, email?, fullName? }`; the Ringee user the event belongs to. `email` is the primary address.              |
-| `data.agent`      | `{ id, name }`; the AI Voice Agent behind the event. Absent for human-operated calls.                           |
-| `data.externalId` | `metadata.external_id` or `metadata.externalId` from the originating AI Voice Agent call.                       |
-| `data.contact`    | `{ id, externalId?, phoneNumber, fullName?, email? }`                                                           |
-| `data.company`    | `{ id, externalId?, name }`                                                                                     |
-| `data.call`       | Telephony detail embedded by `call.outcome.updated`; it uses the same timing and number fields as a call event. |
+| Field             | Shape or source                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `data.user`       | `{ id, email?, fullName? }`; the Ringee user the event belongs to. `email` is the primary address.  |
+| `data.agent`      | `{ id, name }`; the AI Voice Agent behind the event. Absent for human-operated calls.               |
+| `data.externalId` | `metadata.external_id` or `metadata.externalId` from the originating AI Voice Agent call.           |
+| `data.contact`    | `{ id, externalId?, phoneNumber, fullName?, email? }`                                               |
+| `data.company`    | `{ id, externalId?, name }`                                                                         |
+| `data.call`       | The full call the event belongs to, on every event tied to a call. See [Call detail](#call-detail). |
 
 `data.externalId` is the caller-supplied correlation id for AI Voice Agent
 calls. It is independent from `data.contact.externalId`, which identifies a CRM
@@ -46,6 +50,23 @@ then a normalized phone number.
   `data.agent` and `data.externalId` are ownership-checked against the event's
   workspace before Ringee adds them.
 </Note>
+
+### Call detail
+
+Every event tied to a call carries `data.call`: the call as Ringee holds it when the event is queued. It is the same object [`GET /api/v1/calls/{callId}`](/api-reference/calls/get-a-call) returns. Fields with no value yet are omitted.
+
+| Field                                                                | Content                                                                                  |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `callId`, `fromNumber`, `toNumber`, `status`, `direction`, `source`  | The call's identity and what the carrier reported.                                       |
+| `createdAt`, `startedAt`, `answeredAt`, `endedAt`, `durationSeconds` | Timing.                                                                                  |
+| `outcome`, `outcomeNote`, `disposition`                              | What was logged about the call. `disposition` is `{ id, name }`.                         |
+| `contact`, `user`                                                    | Who was called, and the Ringee user the call belongs to.                                 |
+| `recording`                                                          | `{ recordingId, url, status, format, durationSec }`                                      |
+| `transcription`                                                      | `{ source, status, language, confidence, completedAt, text, segments[] }`                |
+| `voiceAgentCall`                                                     | `{ id, agent, status, outcome, summary, sentiment, extractedData, variables, metadata }` |
+| `meetings`, `callbacks`, `campaignAttempts`                          | What the call produced, and the campaign attempt it belonged to.                         |
+
+The transcript and recording are produced after the call ends. An early event such as `call.completed` can show them as pending or leave them out; later events carry whatever exists by then. Use `recording.ready`, or read the call again, to get the final version.
 
 ---
 
@@ -689,9 +710,98 @@ On receipt, mark the contact as Do Not Call and disable your **Call with Ringee*
 
 ---
 
+## Lead qualification events
+
+A Lead Qualification AI Voice Agent produces a structured result, separate from the call's technical outcome. Ringee sends:
+
+| Event                          | When                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `lead.qualification.completed` | After every qualification, once its answers, score, classification and configuration version are saved. |
+| `lead.qualified`               | In addition, when the result is `qualified: true`.                                                      |
+| `lead.disqualified`            | In addition, when the result's status is `disqualified`.                                                |
+| `lead.qualification.updated`   | When an administrator changes a lead's classification, with an audit reason.                            |
+
+**Required:** `data.qualification`, `data.configurationVersion`
+
+<Note>
+  Ringee delivers these events only to integrations subscribed to them. The
+  dashboard's **Subscribed events** list does not offer them yet.
+</Note>
+
+<ResponseField name="data.qualification" type="object" required>
+  The result: `score` (0–100, or `null` when unknown), `classificationId`,
+  `classification`, `status` (`completed`, `incomplete` or `disqualified`),
+  `qualified`, `reason`, `answers` with their evidence, `missingQuestionIds`,
+  `summary`, `meetingStatus`, `interestLevel`, `recommendedNextAction` and
+  `doNotContact`.
+</ResponseField>
+<ResponseField name="data.configurationVersion" type="number" required>
+  The qualification configuration version the call used. It never changes for
+  that call, even after the agent's settings are edited.
+</ResponseField>
+<ResponseField name="data.contactId" type="string">
+  Ringee contact UUID of the qualified lead.
+</ResponseField>
+<ResponseField name="data.agentId" type="string">
+  The AI Voice Agent that qualified the lead.
+</ResponseField>
+<ResponseField name="data.callId" type="string">
+  The telephony call id, as in call events.
+</ResponseField>
+<ResponseField name="data.contact" type="object">
+  Contact reference.
+</ResponseField>
+<ResponseField name="data.call" type="object">
+  The full [call detail](#call-detail).
+</ResponseField>
+<ResponseField name="data.user" type="object">
+  Ringee user the event belongs to.
+</ResponseField>
+<ResponseField name="data.agent" type="object">
+  AI Voice Agent reference with `id` and `name`.
+</ResponseField>
+<ResponseField name="data.externalId" type="string">
+  The `metadata.external_id` you sent when you started the call.
+</ResponseField>
+
+```json
+{
+  "event": "lead.qualified",
+  "eventId": "evt_…",
+  "occurredAt": "2026-11-30T12:00:00.000Z",
+  "workspaceId": "org_…",
+  "integrationId": "ci_…",
+  "data": {
+    "contactId": "8c1d…",
+    "agentId": "va_…",
+    "configurationVersion": 3,
+    "qualification": {
+      "score": 85,
+      "classificationId": "hot",
+      "classification": "Hot",
+      "status": "completed",
+      "qualified": true,
+      "reason": "Budget confirmed and decision this quarter",
+      "answers": [],
+      "missingQuestionIds": [],
+      "summary": "Runs a 12-person sales team and wants to start in January.",
+      "meetingStatus": "booked",
+      "interestLevel": "high",
+      "recommendedNextAction": "Send the proposal before the meeting",
+      "doNotContact": false
+    },
+    "agent": { "id": "va_…", "name": "Sofia" }
+  }
+}
+```
+
+Unanswered, busy, voicemail and failed calls never classify a lead as Cold. Each event is sent once per saved qualification or manual change, so deduplicate on `eventId` as usual. To read results on demand, use [`GET /api/v1/ai-voice-agents/qualification/results`](/api-reference/lead-qualification/list-qualification-results).
+
+---
+
 ## `test.ping`
 
-Sent when you click **Test webhook**. Use it to validate signature verification end to end.
+Sent when you click **Test** in the integration's **Outbound** tab. Use it to validate signature verification end to end.
 
 ```json
 {

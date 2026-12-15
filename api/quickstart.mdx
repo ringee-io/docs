@@ -1,0 +1,152 @@
+---
+title: Quickstart
+description: "Create a Custom Integration and make your first Public API requests"
+---
+
+This guide takes you from a new API key to a contact with a scheduled callback. It uses `curl`; every request works the same from any HTTP client.
+
+<Steps>
+<Step title="Create a Custom Integration">
+
+In the Ringee workspace you want to connect, open **Integrations → Custom Integrations** and click **New custom integration**. Copy the API key when Ringee shows it and save it in your secret store. See [Authentication](/api/authentication).
+
+Then load it into your terminal from that store:
+
+```bash
+export RINGEE_INTEGRATION_KEY="cik_live_…"
+```
+
+The key belongs to the integration's workspace. Every request reads and writes that workspace only.
+
+</Step>
+
+<Step title="Check what the deployment supports">
+
+```bash
+curl --fail-with-body -sS https://api.ringee.io/api/v1/capabilities \
+  -H "X-Ringee-Api-Key: $RINGEE_INTEGRATION_KEY"
+```
+
+```json
+{
+  "apiVersion": 1,
+  "capabilities": {
+    "leadQualification": true,
+    "agentDetail": true,
+    "contacts": true,
+    "calls": true,
+    "idempotentCalls": true,
+    "queuedCalls": true
+  }
+}
+```
+
+Check a capability before you rely on it, especially against a self-hosted deployment. A deployment that answers `404` here has none of them.
+
+</Step>
+
+<Step title="Confirm the workspace">
+
+```bash
+curl --fail-with-body -sS https://api.ringee.io/api/v1/me \
+  -H "Authorization: Bearer $RINGEE_INTEGRATION_KEY"
+```
+
+```json
+{
+  "actor": { "kind": "integration", "integrationId": "5b1f0c3e-…" },
+  "workspace": { "type": "organization", "id": "0f8e2d1c-…" }
+}
+```
+
+You can send the key in `X-Ringee-Api-Key` or as a Bearer token. Send one of the two, never both.
+
+</Step>
+
+<Step title="Create or update a contact">
+
+`PUT /api/v1/contacts` finds the contact by phone number or creates it, so it is safe to send again:
+
+```bash
+curl --fail-with-body -sS -X PUT https://api.ringee.io/api/v1/contacts \
+  -H "X-Ringee-Api-Key: $RINGEE_INTEGRATION_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "phoneNumber": "+14155550123",
+    "firstName": "Ada",
+    "lastName": "Lovelace",
+    "email": "ada@babbage.example.com",
+    "organization": "Babbage Engines"
+  }'
+```
+
+The response is the contact plus `created`: `true` with status `201` the first time, `false` with status `200` after that.
+
+</Step>
+
+<Step title="Schedule a callback">
+
+Use the contact's `id` from the previous response:
+
+```bash
+curl --fail-with-body -sS -X POST https://api.ringee.io/api/v1/callbacks \
+  -H "X-Ringee-Api-Key: $RINGEE_INTEGRATION_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contactId": "8c1d…",
+    "scheduledAt": "2026-12-16T10:00:00-05:00",
+    "note": "Asked for pricing"
+  }'
+```
+
+```json
+{
+  "callbackId": "3e9a…",
+  "scheduledAt": "2026-12-16T15:00:00.000Z",
+  "status": "scheduled"
+}
+```
+
+The callback appears in the dashboard, and Ringee sends `callback.created` to your webhook if you subscribed to it.
+
+</Step>
+
+<Step title="Read the contact's calls">
+
+```bash
+curl --fail-with-body -sS -G https://api.ringee.io/api/v1/calls \
+  -H "X-Ringee-Api-Key: $RINGEE_INTEGRATION_KEY" \
+  --data-urlencode "contact_id=8c1d…" \
+  --data-urlencode "status=completed"
+```
+
+Each call in `data` has its status, outcome and timing. Read one call with `GET /api/v1/calls/{callId}` for its transcript, recording and analysis.
+
+</Step>
+</Steps>
+
+## What to read next
+
+- Every route, parameter and response is in the **API reference** section of this tab.
+- [Retries and idempotency](/api/idempotency) explains which requests are safe to repeat.
+- [Errors and logs](/api/logs-and-errors) covers status codes, validation errors and rate limits.
+- [Outbound webhooks](/api/outbound-webhooks) push call activity to you instead of polling.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Build an integration"
+    icon="wrench"
+    href="/api/build-an-integration"
+  >
+    Sync a CRM end to end with events, webhooks and click-to-call
+  </Card>
+  <Card
+    title="AI Voice Agents API"
+    icon="robot"
+    href="/voice-agents/api-reference"
+  >
+    Start autonomous calls and read structured results
+  </Card>
+</CardGroup>

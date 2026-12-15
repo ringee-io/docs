@@ -8,15 +8,15 @@ The `ringee` CLI puts contacts, leads, campaigns, analytics, DNC, AI pipelines, 
 
 ```bash
 npm i -g ringee
-export RINGEE_MCP_URL="https://api.ringee.io/api/mcp/<userId>/sse"
+ringee login
 
-ringee config check
+ringee whoami
 ringee contacts search acme
 ```
 
 <CardGroup cols={2}>
-  <Card title="Configure the connection" icon="gear" href="/cli/configuration">
-    Point the CLI at your workspace
+  <Card title="Log in and configure" icon="gear" href="/cli/configuration">
+    Authorize the terminal or use an API key in CI
   </Card>
   <Card title="Command reference" icon="terminal" href="/cli/commands">
     Every command, argument and flag
@@ -38,38 +38,50 @@ npx ringee --help
 
 ```bash From the repo
 pnpm ringee contacts search acme
-pnpm --filter ringee dev -- config check
+pnpm --filter ./apps/agent-cli dev -- config check
 ```
 
 </CodeGroup>
 
 Requires **Node 20 or newer**. The published binary pulls in three dependencies — `@modelcontextprotocol/sdk`, `zod` and `commander`.
 
+<Note>
+  This reference describes CLI **0.4.0**. Commands and flags added in 0.4.0 are
+  marked in the [command reference](/cli/commands). Run `ringee --version` to
+  check yours, and `npm i -g ringee@latest` to update.
+</Note>
+
 ## What it is good for
 
-| Use case          | Why the CLI                                               |
-| ----------------- | --------------------------------------------------------- |
-| Quick lookups     | `ringee contacts search acme` beats opening the dashboard |
-| Scripting         | `--json` on any command gives machine-readable output     |
-| AI agents         | Any harness that can run shell commands can drive Ringee  |
-| Debugging MCP     | `ringee config check` lists every tool the server exposes |
-| CI and automation | No browser, no session cookie — just an env var           |
+| Use case          | Why the CLI                                                     |
+| ----------------- | --------------------------------------------------------------- |
+| Quick lookups     | `ringee contacts search acme` beats opening the dashboard       |
+| Scripting         | `--json` on any command gives machine-readable output           |
+| AI agents         | Any harness that can run shell commands can drive Ringee        |
+| Any MCP tool      | `ringee call <tool>` invokes a tool that has no curated command |
+| Debugging MCP     | `ringee config check` lists every tool the server exposes       |
+| CI and automation | No browser, no session cookie — just `RINGEE_API_KEY`           |
 
 ## Command groups
 
-| Group                               | Purpose                                                           |
-| ----------------------------------- | ----------------------------------------------------------------- |
-| `contacts`                          | Search, view, create, update, delete; find by call outcome        |
-| `leads`                             | Prospect via Apollo or Prospeo; reveal and import                 |
-| `sessions`                          | Magic-link dialing queues                                         |
-| `calls`                             | Browse call history with outcomes, transcriptions and recordings  |
-| `outcomes`, `callbacks`, `meetings` | Log results and book the next touch                               |
-| `campaigns`                         | Inspect campaign configuration, manage leads and read performance |
-| `analytics`                         | Dashboard metrics and one-day activity                            |
-| `dnc`                               | Manage the workspace Do Not Call suppression list                 |
-| `pipelines`                         | Read AI pipeline state and results                                |
-| `voice-agents`                      | List agents, start a real billed call and read its result         |
-| `config`                            | Connection diagnostics and the shared agent knowledge             |
+| Group                               | Purpose                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `login`, `logout`, `whoami`         | Authorize the terminal, revoke it, show the account behind the credential                |
+| `workspace`                         | List workspaces and switch the active one                                                |
+| `contacts`                          | Search, view, create, upsert, update, delete, add notes, find by outcome                 |
+| `tags`, `lists`                     | Workspace tags and contact lists                                                         |
+| `leads`                             | Prospect via Apollo or Prospeo; reveal and import                                        |
+| `sessions`                          | Magic-link dialing queues                                                                |
+| `calls`                             | Browse call history; read one call with its transcript and recording                     |
+| `outcomes`, `dispositions`          | Log results with an outcome or one of the workspace's dispositions                       |
+| `callbacks`, `meetings`             | Book the next touch, then reschedule, complete or cancel it                              |
+| `campaigns`                         | Inspect campaign configuration, manage leads and read performance                        |
+| `analytics`                         | Dashboard metrics and one-day activity                                                   |
+| `dnc`                               | Check and manage the workspace Do Not Call suppression list                              |
+| `pipelines`                         | Read AI pipeline state and results                                                       |
+| `voice-agents`                      | List agents, start or cancel a real billed call, read results, set up lead qualification |
+| `call`                              | Invoke any MCP tool by name with JSON input                                              |
+| `config`, `tools`, `flow`, `prompt` | Connection diagnostics and the shared agent knowledge                                    |
 
 ## Safety
 
@@ -82,12 +94,14 @@ ringee sessions revoke <sessionId> --yes
 ringee contacts delete <id> --confirm-phone +14155550123 --yes
 ringee campaigns delete-lead <campaignId> <leadId> --yes
 ringee dnc remove +14155550123 --yes
-ringee voice-agents call <agentId> --to +14155550123 --yes
+ringee meetings cancel <meetingId> --yes
+ringee voice-agents call <agentId> --to +14155550123 --idempotency-key crm-42-call-1 --yes
+ringee voice-agents cancel-call <callId> --yes
 ```
 
-See [Safety and confirmations](/mcp/safety).
+`ringee call` applies the same rule: a sensitive, destructive or unclassified tool needs `--yes`. See [Safety and confirmations](/mcp/safety).
 
-## Output modes
+## Output and exit codes
 
 By default the CLI prints readable, formatted output. Add `--json` to any command for the raw payload:
 
@@ -95,11 +109,18 @@ By default the CLI prints readable, formatted output. Add `--json` to any comman
 ringee contacts search acme --json | jq '.contacts[].phoneNumber'
 ```
 
+A command exits `0` when it succeeds and `1` when it fails or Ringee refuses the action. The error message goes to stderr. With `--json`, `ringee call` also prints Ringee's refusal object on stdout, such as `{ "ok": false, "error": "…", "code": "not_found" }`, so a script can branch on `code`.
+
+<Warning>
+  CLI 0.3.0 can exit `0` when an older server reports a refusal as `ok: false`.
+  If you script against 0.3.0, also check the JSON for `"ok": false`.
+</Warning>
+
 ## Next steps
 
 <CardGroup cols={2}>
   <Card title="Configuration" icon="gear" href="/cli/configuration">
-    Environment variables and diagnostics
+    Log in, environment variables and diagnostics
   </Card>
   <Card title="Use it from an agent" icon="robot" href="/cli/agents">
     Drive Ringee from Claude Code or any shell-capable harness

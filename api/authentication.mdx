@@ -35,21 +35,29 @@ Copy both immediately and store them in your server-side secret manager.
 
 <Step title="Set your webhook URL">
 
-Under **Settings**, set the **outbound URL** to the public HTTPS endpoint that will receive Ringee events, and select which events you want to subscribe to.
+In the **Outbound** tab, set the **Destination URL** to the public HTTPS endpoint that will receive Ringee events, and choose the **Subscribed events**.
 
 </Step>
 
 <Step title="Test the connection">
 
-Click **Test webhook**. Ringee sends a `test.ping` event to your endpoint and shows the HTTP status and latency it got back.
+Click **Test**. Ringee sends a `test.ping` event to your endpoint and shows the HTTP status and latency it got back.
 
 </Step>
 </Steps>
 
 ## Authenticate a request
 
-Send the API key in the `X-Ringee-Api-Key` header for inbound CRM events and
-click-to-call.
+Every `/api/v1` route accepts the API key in either of two headers:
+
+```bash
+curl https://api.ringee.io/api/v1/me -H "X-Ringee-Api-Key: cik_live_xxxxxxxx…"
+curl https://api.ringee.io/api/v1/me -H "Authorization: Bearer cik_live_xxxxxxxx…"
+```
+
+Send exactly one of them. A request with both is rejected with `401`.
+
+Inbound CRM events and click-to-call accept only the `X-Ringee-Api-Key` header:
 
 ```bash
 curl -X POST https://api.ringee.io/api/integrations/custom/webhook \
@@ -63,10 +71,6 @@ curl -X POST https://api.ringee.io/api/integrations/custom/webhook \
   }'
 ```
 
-AI Voice Agent endpoints accept either `X-Ringee-Api-Key` or
-`Authorization: Bearer cik_live_…`. Send exactly one authentication header; a
-request containing both is rejected with `401`.
-
 <Warning>
   The API key is a **server-side secret**. Never send it from a browser, never
   commit it, never log it, and never store it in `localStorage`. If your CRM has
@@ -78,11 +82,17 @@ request containing both is rejected with `401`.
 
 Ringee issues two different key types from the same integration. They are not interchangeable.
 
-| Key          | Used by                                           | Sent from   | Safe in frontend? |
-| ------------ | ------------------------------------------------- | ----------- | ----------------- |
-| `cik_live_…` | Inbound events, click-to-call and AI Voice Agents | Your server | **No**            |
-| `pk_live_…`  | [Dialer SDK](/dialer-sdk/overview)                | The browser | Yes               |
-| `whsec_…`    | Webhook signature verification                    | Never sent  | **No**            |
+| Key          | Used by                                                 | Sent from   | Safe in frontend? |
+| ------------ | ------------------------------------------------------- | ----------- | ----------------- |
+| `cik_live_…` | Every `/api/v1` route, inbound events and click-to-call | Your server | **No**            |
+| `pk_live_…`  | [Dialer SDK](/dialer-sdk/overview)                      | The browser | Yes               |
+| `whsec_…`    | Webhook signature verification                          | Never sent  | **No**            |
+
+<Note>
+  The MCP server and the `ringee` CLI use a different credential: a personal API
+  key (`ringee_sk_…`) that acts as one user. It is not accepted by the Public
+  API. See [Connect a client](/mcp/connect).
+</Note>
 
 ## How keys are stored
 
@@ -106,7 +116,7 @@ Click **Regenerate API key** in the integration settings. The previous key stops
 
 <Accordion title="Rotate the signing secret">
 
-Click **Regenerate signing secret**. Ringee starts signing with the new secret on the next delivery and does not keep an overlap window. Store and deploy the returned secret immediately, then run **Test webhook**.
+Click **Regenerate signing secret**. Ringee starts signing with the new secret on the next delivery and does not keep an overlap window. Store and deploy the returned secret immediately, then click **Test** in the **Outbound** tab.
 
 </Accordion>
 
@@ -121,10 +131,18 @@ Setting an integration's status to `disabled` rejects its Public API key, stops 
 
 An integration belongs to either a **personal account** or an **organization**. Everything it reads and writes is scoped to that workspace:
 
-- contacts and companies you upsert are created in that workspace;
+- contacts and companies you create or upsert are created in that workspace;
 - only calls and activity from that workspace are sent to your webhook;
-- AI Voice Agent lists and call results are limited to that organization;
+- reads return that workspace's records only, and an id from another workspace returns `404`;
+- AI Voice Agent lists and call results are limited to that workspace;
 - `ownerEmail` and `agentEmail` are resolved against that workspace's members.
+
+The key acts for the whole workspace, not for one member: an organization integration reads every member's calls and contacts. Ringee ignores any user, organization or workspace id sent in a request.
+
+Some operations also need administrator authority. For those, Ringee checks on every request that the member who created the integration is still an organization admin:
+
+- creating a lead qualification agent or changing its settings;
+- adding leads to a campaign.
 
 <Info>
   When an integration is organization-scoped, `agentEmail` is **required** for
@@ -133,8 +151,9 @@ An integration belongs to either a **personal account** or an **organization**. 
 </Info>
 
 <Info>
-  AI Voice Agents require an organization-scoped integration. A key belonging to
-  a personal workspace returns `403` for `/api/v1/ai-voice-agents/*`.
+  Campaigns exist only in organization workspaces. AI Voice Agents are available
+  in organization workspaces and in personal workspaces enrolled in the AI Voice
+  Agents pilot. Other personal-workspace keys get `403` on those routes.
 </Info>
 
 ## Manage the integration

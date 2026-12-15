@@ -28,10 +28,10 @@ flowchart LR;
 
 Two server-side entry points are enough:
 
-| Component             | Responsibility                                                                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Public API client** | Sends CRM events, creates click-to-call sessions and can start AI Voice Agent calls. Holds the `cik_live_…` API key.             |
-| **Webhook endpoint**  | Receives Ringee events. Verifies the HMAC. Must be publicly reachable and must not require your application's normal auth token. |
+| Component             | Responsibility                                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public API client** | Sends CRM events, reads and writes Ringee records, creates click-to-call sessions and can start AI Voice Agent calls. Holds the `cik_live_…` API key. |
+| **Webhook endpoint**  | Receives Ringee events. Verifies the HMAC. Must be publicly reachable and must not require your application's normal auth token.                      |
 
 ## Configuration and secrets
 
@@ -65,8 +65,9 @@ Insert `eventId` with a `UNIQUE` constraint before processing. On conflict, retu
 
 Handle `call.completed`, `call.missed` and `call.failed`, keyed by
 `data.callId`. Then handle `call.outcome.updated`, `note.created`,
-`callback.created`, `meeting.created`, `recording.ready` and `dnc.created`.
-`call.outcome.updated` includes `data.call` when available, so it can upsert the
+`callback.created`, `meeting.created`, `recording.ready`, `dnc.created` and, if
+you run Lead Qualification agents, the `lead.*` events. Every event tied to a
+call includes `data.call` when available, so any of them can upsert the
 activity even if it arrives first.
 
 </Step>
@@ -79,6 +80,12 @@ Read `status` on every response, and log `warnings`: they are how you catch a
 field name Ringee does not know, or an `ownerEmail` that matches nobody. To
 enrol a synced contact in an outbound campaign in the same request, add
 [`data.campaignId`](/api/inbound-events#adding-a-contact-to-a-campaign).
+
+Events link Ringee contacts to your CRM records through `externalId`. When you
+only need to read or change Ringee data — for a backfill, a report or a
+one-off script — call the `/api/v1` resources directly instead, such as
+[`PUT /api/v1/contacts`](/api-reference/contacts/create-or-update-a-contact)
+and [`GET /api/v1/calls`](/api-reference/calls/list-calls).
 
 </Step>
 
@@ -240,8 +247,8 @@ Your webhook function may use administrative database credentials — but **only
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Logs and errors" icon="bug" href="/api/logs-and-errors">
-    Debug deliveries and inbound events
+  <Card title="Errors and logs" icon="bug" href="/api/logs-and-errors">
+    Handle API errors and debug deliveries
   </Card>
   <Card title="Dialer SDK" icon="phone" href="/dialer-sdk/overview">
     Put the dialer inside your own UI

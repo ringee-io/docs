@@ -1,9 +1,9 @@
 ---
 title: Apps and skills
-description: 'Ringee inside Claude Code, claude.ai and ChatGPT'
+description: "Ringee inside Claude Code, claude.ai and ChatGPT"
 ---
 
-The MCP server gives an assistant the *tools*. Skills and apps give it the *operating knowledge* — which tool to use, in what order, and when to stop and ask.
+The MCP server gives an assistant the _tools_. Skills and apps give it the _operating knowledge_ — which tool to use, in what order, and when to stop and ask.
 
 All of them sit on top of `@ringee-io/agent`, which holds the shared tool catalog, flows, prompts and safety rules. No business logic is duplicated: the Ringee backend stays the single source of truth.
 
@@ -27,20 +27,26 @@ The plugin bundles the Ringee MCP server and the `/ringee` skill commands in one
 /plugin install ringee@ringee-io
 ```
 
-On enable, Claude Code asks for your **Ringee MCP URL** and stores it in the keychain. Get it from the dashboard, or from `GET /api/mcp/connection-info` — see [Connect a client](/mcp/connect).
+On enable, Claude Code asks for your **Ringee MCP URL** and stores it in the keychain. Paste a [connection URL](/mcp/connect#connection-urls) from **Integrations → Connectors**. It looks like `https://api.ringee.io/api/mcp/k/ringee_sk_…/sse`.
+
+<Warning>
+  URLs with your user or organization id in the path are retired and return `410
+  Gone`. If the plugin stops working, create a connection URL and update the
+  plugin's configuration.
+</Warning>
 
 Update later with `/plugin marketplace update`.
 
 ## Skill commands
 
-| Command | What it does |
-|---|---|
-| `/ringee` | Entry point — routes to the right sub-skill |
-| `/ringee-prospect` | Find leads, reveal contact info, import as contacts |
-| `/ringee-contacts` | Search, view, create, update, delete contacts |
-| `/ringee-session` | Create, inspect, update, revoke magic-link dialing sessions |
-| `/ringee-followup` | Log an outcome and book the next touch |
-| `/ringee-flow` | Drive the full outbound flow end to end |
+| Command            | What it does                                                |
+| ------------------ | ----------------------------------------------------------- |
+| `/ringee`          | Entry point — routes to the right sub-skill                 |
+| `/ringee-prospect` | Find leads, reveal contact info, import as contacts         |
+| `/ringee-contacts` | Search, view, create, update, delete contacts               |
+| `/ringee-session`  | Create, inspect, update, revoke magic-link dialing sessions |
+| `/ringee-followup` | Log an outcome and book the next touch                      |
+| `/ringee-flow`     | Drive the full outbound flow end to end                     |
 
 Each skill enforces the confirmation rules in [Safety](/mcp/safety) — credit spend and destructive actions always stop for a human yes.
 
@@ -51,7 +57,7 @@ claude.ai does not use Claude Code plugins. It needs the two pieces separately.
 <Steps>
 <Step title="Add the MCP as a connector">
 
-**Settings → Connectors → Add custom connector**, then paste your Ringee MCP URL. The server must be reachable from the public internet.
+**Settings → Connectors → Add custom connector**, then paste a [connection URL](/mcp/connect#connection-urls). The server must be reachable from the public internet.
 
 </Step>
 
@@ -75,7 +81,8 @@ Type `/` in any chat and pick a Ringee command, or just describe what you want.
 </Steps>
 
 <Tip>
-On Team and Enterprise plans, upload once for everyone under **Organization settings → Skills** using the same zips.
+  On Team and Enterprise plans, upload once for everyone under **Organization
+  settings → Skills** using the same zips.
 </Tip>
 
 ## Installing skills into a project
@@ -105,9 +112,11 @@ pnpm --filter @ringee-io/chatgpt-app build:widgets
 <Step title="Run it locally">
 
 ```bash
-cp apps/chatgpt-app/.env.example apps/chatgpt-app/.env   # set RINGEE_MCP_URL
+cp apps/chatgpt-app/.env.example apps/chatgpt-app/.env
 pnpm --filter @ringee-io/chatgpt-app mcp:prod            # serves :4250/mcp
 ```
+
+For local testing without OAuth, set `RINGEE_REQUIRE_AUTH=false` and a personal API key in `RINGEE_API_KEY`. The app then forwards every tool call to `RINGEE_BACKEND_URL` as that one user.
 
 Test with `npx @modelcontextprotocol/inspector` against `http://localhost:4250/mcp`, or expose it with `ngrok http 4250` and add it as a connector in ChatGPT developer mode.
 
@@ -139,7 +148,10 @@ RINGEE_OAUTH_AUDIENCE=https://your-host/mcp
 </Steps>
 
 <Info>
-If you only need the Ringee tools in ChatGPT without custom widgets, connect the backend's authenticated endpoint directly: `https://api.ringee.io/api/mcp/chatgpt/sse`. See [Connect a client](/mcp/connect#chatgpt).
+  If you only need the Ringee tools in ChatGPT without custom widgets, connect
+  the backend's authenticated endpoint directly:
+  `https://api.ringee.io/api/mcp/chatgpt/sse`. See [Connect a
+  client](/mcp/connect#chatgpt).
 </Info>
 
 ## Domain verification

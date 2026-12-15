@@ -9,7 +9,7 @@ Starting an AI voice agent call creates a normal Ringee outbound call plus the v
 
 Ringee refuses the call unless all of these are true:
 
-- an organization workspace is active;
+- the workspace has AI Voice Agents: an organization, or a personal workspace enrolled in the pilot;
 - the agent belongs to that workspace and is ready;
 - outbound calling is enabled for the user;
 - the destination is not on the workspace's Do Not Call list;
@@ -43,10 +43,41 @@ that value as `data.externalId` on every related Custom Integration webhook.
 If the destination does not match an existing contact, Ringee creates one when possible. `first_name`, `last_name` and `email` fill the new contact's identity. A failure to create that convenience record does not block the requested call.
 
 <Warning>
-  Starting a call is non-idempotent and bills real usage. Do not automatically
-  retry an ambiguous response. First check whether a call id was returned or
-  whether the call appears in Ringee history.
+  Starting a call bills real usage. Without an idempotency key, every request
+  places a new call, so never retry an ambiguous response blindly. Generate one
+  key per intended call and reuse it on every retry: `Idempotency-Key` on the
+  Public API, `idempotencyKey` on MCP and `--idempotency-key` on the CLI. A
+  repeat with the same key returns the original call instead of dialing again.
+  See [Retries and idempotency](/api/idempotency).
 </Warning>
+
+## Queued calls
+
+When the call provider is at capacity, Ringee accepts the call as `queued` instead of refusing it. Nothing is dialed until capacity frees up. The Public API answers `202` and adds `queued_at` and `expires_at`.
+
+A queued call starts on its own when capacity frees up, or ends as `expired` at `expires_at`. To withdraw it first, cancel it:
+
+<CodeGroup>
+
+```bash CLI
+ringee voice-agents cancel-call <callId> --yes
+```
+
+```json MCP
+{
+  "name": "cancel_ai_voice_agent_call",
+  "arguments": { "callId": "<callId>", "confirm": true }
+}
+```
+
+```bash API
+curl -X POST "https://api.ringee.io/api/v1/ai-voice-agents/calls/<callId>/cancel" \
+  -H "X-Ringee-Api-Key: cik_live_xxxxxxxx…"
+```
+
+</CodeGroup>
+
+Only a queued call can be cancelled. Once it is dialing, cancellation returns `call_not_cancellable`.
 
 ## Call status
 
@@ -63,6 +94,9 @@ Status describes the phone leg, not what the conversation achieved.
 | `busy`        | The destination was busy                  |
 | `voicemail`   | Voicemail was detected or reported        |
 | `failed`      | The call could not be placed or completed |
+| `queued`      | Waiting for provider capacity; not dialed |
+| `cancelled`   | Withdrawn while queued; never dialed      |
+| `expired`     | Waited past `expires_at`; never dialed    |
 
 ## Outcomes
 

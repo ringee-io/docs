@@ -7,12 +7,12 @@ An AI assistant with access to your CRM can delete records, spend money and mint
 
 ## Sensitivity classes
 
-| Class           | Meaning                                                   | Tools                                                                                                             |
-| --------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Read**        | Never modifies state                                      | Workspace, contact, call, campaign, analytics, callback, DNC, pipeline and AI voice-agent reads; `search_leads`   |
-| **Write**       | Ordinary modification                                     | `switch_workspace`, contact writes, outcomes, callbacks, meetings, lead import, campaign status/add, `add_to_dnc` |
-| **Sensitive**   | Spends credits, places a call or manages shareable access | `reveal_lead`, `create_call_session`, `update_call_session`, `start_ai_voice_agent_call`                          |
-| **Destructive** | Removes access/data or undoes a compliance block          | `delete_contact`, `delete_call_session`, `delete_campaign_lead`, `remove_from_dnc`                                |
+| Class           | Meaning                                                   | Tools                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Read**        | Never modifies state                                      | Workspace, contact, tag, list, call, campaign, analytics, callback, meeting, call-session, DNC, pipeline and AI voice-agent reads; `search_leads`                                     |
+| **Write**       | Ordinary modification                                     | `switch_workspace`, contact writes and notes, outcomes, callback changes, meeting booking and updates, lead import, campaign status/add, `add_to_dnc`, lead qualification agent setup |
+| **Sensitive**   | Spends credits, places a call or manages shareable access | `reveal_lead`, `create_call_session`, `update_call_session`, `start_ai_voice_agent_call`                                                                                              |
+| **Destructive** | Removes access/data, cancels or undoes a compliance block | `delete_contact`, `delete_call_session`, `delete_campaign_lead`, `remove_from_dnc`, `cancel_meeting`, `cancel_ai_voice_agent_call`                                                    |
 
 ## MCP annotations
 
@@ -25,7 +25,7 @@ Every tool carries the standard MCP trust hints, so a client can surface the rig
 | `idempotentHint`  | Repeating the call with the same arguments has no extra effect.             |
 | `openWorldHint`   | The tool reaches an external system — an enrichment provider or a calendar. |
 
-`schedule_meeting`, `search_leads`, `reveal_lead` and `start_ai_voice_agent_call` are open-world tools: they sync calendars, query Apollo/Prospeo or place a real phone call.
+Open-world tools reach an external system. `schedule_meeting`, `update_meeting` and `cancel_meeting` sync calendars. `search_leads` and `reveal_lead` query Apollo or Prospeo. `start_ai_voice_agent_call` places a real phone call, and the lead qualification agent setup tools configure the AI voice provider.
 
 ## Hard guards in the server
 
@@ -73,9 +73,21 @@ A mismatch returns an error telling the assistant to re-fetch the contact and as
 
 </Accordion>
 
+<Accordion title="Cancellations require confirmation">
+
+`cancel_meeting` requires `confirm: true` and withdraws the meeting's external calendar event when there is one. `cancel_ai_voice_agent_call` requires `confirm: true` and only cancels a call that is still queued: a call that is already dialing, cancelled or expired is refused with `call_not_cancellable`.
+
+</Accordion>
+
 <Accordion title="AI voice calls re-check operational gates">
 
-Before dialing, Ringee verifies the organization workspace, agent ownership and readiness, caller number, user's calling permission, DNC list, available credits and the selected agent type's required variables.
+Before dialing, Ringee verifies that the workspace has AI Voice Agents, agent ownership and readiness, caller number, user's calling permission, DNC list, available credits and the selected agent type's required variables.
+
+</Accordion>
+
+<Accordion title="AI voice call starts are idempotent with a key">
+
+`start_ai_voice_agent_call` accepts an `idempotencyKey`. A repeat with the same key returns the original call instead of dialing again, and the result carries `idempotent_replayed: true`. The key is scoped to your user and active workspace. Reusing it for another agent or destination is refused.
 
 </Accordion>
 </AccordionGroup>
@@ -86,7 +98,7 @@ Before dialing, Ringee verifies the organization workspace, agent ownership and 
 
 `reveal_lead` consumes the connected enrichment provider's credits rather than Ringee calling credits. It is explicitly non-idempotent: repeating it can spend the provider's credits again.
 
-Assistants must not retry either `reveal_lead` or `start_ai_voice_agent_call` automatically after an ambiguous failure.
+Assistants must not retry `reveal_lead` automatically after an ambiguous failure. They may retry `start_ai_voice_agent_call` only with the same `idempotencyKey` as the first attempt; without a key, a retry can place a second billed call.
 
 ## What an assistant should do
 
@@ -130,14 +142,17 @@ These rules ship as machine-readable guardrails in [`@ringee-io/agent`](/cli/age
 
 The CLI enforces the same classes with explicit flags, so an autonomous agent cannot spend or delete by accident:
 
-| Action                  | Required flags                                  |
-| ----------------------- | ----------------------------------------------- |
-| `leads reveal`          | `--yes`                                         |
-| `sessions create`       | `--yes`                                         |
-| `sessions revoke`       | `--yes`                                         |
-| `contacts delete`       | `--confirm-phone <storedPhone>` **and** `--yes` |
-| `campaigns delete-lead` | `--yes`                                         |
-| `dnc remove`            | `--yes`                                         |
-| `voice-agents call`     | `--yes`                                         |
+| Action                     | Required flags                                            |
+| -------------------------- | --------------------------------------------------------- |
+| `leads reveal`             | `--yes`                                                   |
+| `sessions create`          | `--yes`                                                   |
+| `sessions revoke`          | `--yes`                                                   |
+| `contacts delete`          | `--confirm-phone <storedPhone>` **and** `--yes`           |
+| `campaigns delete-lead`    | `--yes`                                                   |
+| `dnc remove`               | `--yes`                                                   |
+| `meetings cancel`          | `--yes`                                                   |
+| `voice-agents call`        | `--yes`                                                   |
+| `voice-agents cancel-call` | `--yes`                                                   |
+| `call <tool>`              | `--yes` for a sensitive, destructive or unclassified tool |
 
 See [CLI commands](/cli/commands).

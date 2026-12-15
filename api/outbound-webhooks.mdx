@@ -10,11 +10,11 @@ delivery pipeline, envelope, subscriptions and retry policy.
 
 ## Configure the endpoint
 
-In **Integrations → Custom Integrations → Configure → Settings**:
+In **Integrations → Custom Integrations**, click **Configure** on the integration and open the **Outbound** tab:
 
-1. Set **outbound URL** to your public HTTPS endpoint.
-2. Select the events you want under the outbound event selector.
-3. Click **Test webhook** to send a `test.ping`.
+1. Set **Destination URL** to your public HTTPS endpoint.
+2. Choose the events you want under **Subscribed events**.
+3. Click **Test** to send a `test.ping`.
 
 <Note>
   The endpoint must be reachable from the public internet and must **not**
@@ -274,10 +274,10 @@ Deliveries are independent rows sent in parallel waves — **order is not guaran
 Design for this:
 
 - `call.outcome.updated` can arrive before `call.completed`. Upsert the activity by `callId` from either event.
-- `call.outcome.updated` includes `data.call` when the telephony row can still be resolved, so it can create or update the activity by itself.
+- Every event tied to a call includes `data.call` when the call can still be resolved, so any of them can create or update the activity by itself.
 - `recording.ready` can arrive seconds or minutes after the call ended.
 - `meeting.created` and `call.outcome.updated` both fire when an outcome is `meeting_booked`.
-- A subscribed AI Voice Agent call can produce `call.completed` or `call.failed`, then `call.outcome.updated`, and later callback, meeting or recording events. Do not wait for a fixed sequence.
+- A subscribed AI Voice Agent call can produce `call.completed` or `call.failed`, then `call.outcome.updated`, and later callback, meeting, recording or lead qualification events. Do not wait for a fixed sequence.
 
 ## Next steps
 

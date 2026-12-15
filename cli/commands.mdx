@@ -24,42 +24,104 @@ Phone numbers are **E.164** (`+14155552671`). Datetimes are **ISO-8601 with an o
   data
 </div>
 
-| Command                                                                                                | Type                                                         | Guard                       |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ | --------------------------- |
-| [`contacts search`](#contacts-search)                                                                  | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`contacts get`](#contacts-get)                                                                        | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`contacts by-outcome`](#contacts-by-outcome)                                                          | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`contacts create`](#contacts-create)                                                                  | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`contacts update`](#contacts-update)                                                                  | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`contacts delete`](#contacts-delete)                                                                  | <span className="rg-badge rg-destructive">Destructive</span> | `--confirm-phone` + `--yes` |
-| [`leads search`](#leads-search)                                                                        | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`leads reveal`](#leads-reveal)                                                                        | <span className="rg-badge rg-sensitive">Sensitive</span>     | `--yes`                     |
-| [`leads import`](#leads-import)                                                                        | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`sessions create`](#sessions-create)                                                                  | <span className="rg-badge rg-sensitive">Sensitive</span>     | `--yes`                     |
-| [`sessions get`](#sessions-get)                                                                        | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`sessions update`](#sessions-update)                                                                  | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`sessions revoke`](#sessions-revoke)                                                                  | <span className="rg-badge rg-destructive">Destructive</span> | `--yes`                     |
-| [`calls list`](#calls-list)                                                                            | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`outcomes log`](#outcomes-log)                                                                        | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`callbacks create`](#callbacks-create)                                                                | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`callbacks list`](#callbacks-list)                                                                    | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`meetings schedule`](#meetings-schedule)                                                              | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`campaigns list`](#campaigns-list) / [`campaigns get`](#campaigns-get)                                | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`campaigns status`](#campaigns-status)                                                                | <span className="rg-badge rg-write">Write</span>             | org admin                   |
-| [`campaigns leads`](#campaigns-leads)                                                                  | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`campaigns add-lead`](#campaigns-add-lead) / [`campaigns import-leads`](#campaigns-import-leads)      | <span className="rg-badge rg-write">Write</span>             | org admin                   |
-| [`campaigns delete-lead`](#campaigns-delete-lead)                                                      | <span className="rg-badge rg-destructive">Destructive</span> | `--yes` + org admin         |
-| [`campaigns analytics`](#campaigns-analytics)                                                          | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`analytics calls`](#analytics-calls) / [`analytics day`](#analytics-day)                              | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`dnc list`](#dnc-list)                                                                                | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`dnc add`](#dnc-add)                                                                                  | <span className="rg-badge rg-write">Write</span>             | —                           |
-| [`dnc remove`](#dnc-remove)                                                                            | <span className="rg-badge rg-destructive">Destructive</span> | `--yes`                     |
-| [`pipelines list`](#pipelines-list) / [`pipelines results`](#pipelines-results)                        | <span className="rg-badge rg-read">Read</span>               | admin policy                |
-| [`voice-agents list`](#voice-agents-list)                                                              | <span className="rg-badge rg-read">Read</span>               | organization                |
-| [`voice-agents call`](#voice-agents-call)                                                              | <span className="rg-badge rg-sensitive">Sensitive</span>     | `--yes` + organization      |
-| [`voice-agents call-result`](#voice-agents-call-result)                                                | <span className="rg-badge rg-read">Read</span>               | organization                |
-| [`config show`](#config-and-knowledge) / [`config check`](#config-and-knowledge)                       | <span className="rg-badge rg-read">Read</span>               | —                           |
-| [`tools`](#config-and-knowledge) / [`flow`](#config-and-knowledge) / [`prompt`](#config-and-knowledge) | <span className="rg-badge rg-read">Read</span>               | works offline               |
+| Command                                                                                                                                                                | Type                                                         | Guard                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------- |
+| [`login`](#login) / [`logout`](#logout) / [`whoami`](#whoami)                                                                                                          | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`workspace list`](#workspace-list) / [`workspace use`](#workspace-use)                                                                                                | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`contacts search`](#contacts-search)                                                                                                                                  | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`contacts get`](#contacts-get)                                                                                                                                        | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`contacts by-outcome`](#contacts-by-outcome)                                                                                                                          | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`contacts create`](#contacts-create)                                                                                                                                  | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`contacts upsert`](#contacts-upsert) <span className="rg-badge rg-neutral">0.4.0</span>                                                                               | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`contacts update`](#contacts-update)                                                                                                                                  | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`contacts note`](#contacts-note) <span className="rg-badge rg-neutral">0.4.0</span>                                                                                   | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`contacts delete`](#contacts-delete)                                                                                                                                  | <span className="rg-badge rg-destructive">Destructive</span> | `--confirm-phone` + `--yes`      |
+| [`tags list`](#tags-list) / [`lists list`](#lists-list) <span className="rg-badge rg-neutral">0.4.0</span>                                                             | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`lists get`](#lists-get) / [`lists contacts`](#lists-contacts) <span className="rg-badge rg-neutral">0.4.0</span>                                                     | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`leads search`](#leads-search)                                                                                                                                        | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`leads reveal`](#leads-reveal)                                                                                                                                        | <span className="rg-badge rg-sensitive">Sensitive</span>     | `--yes`                          |
+| [`leads import`](#leads-import)                                                                                                                                        | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`sessions list`](#sessions-list) <span className="rg-badge rg-neutral">0.4.0</span>                                                                                   | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`sessions create`](#sessions-create)                                                                                                                                  | <span className="rg-badge rg-sensitive">Sensitive</span>     | `--yes`                          |
+| [`sessions get`](#sessions-get)                                                                                                                                        | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`sessions update`](#sessions-update)                                                                                                                                  | <span className="rg-badge rg-sensitive">Sensitive</span>     | —                                |
+| [`sessions revoke`](#sessions-revoke)                                                                                                                                  | <span className="rg-badge rg-destructive">Destructive</span> | `--yes`                          |
+| [`calls list`](#calls-list)                                                                                                                                            | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`calls get`](#calls-get) <span className="rg-badge rg-neutral">0.4.0</span>                                                                                           | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`dispositions list`](#dispositions-list) <span className="rg-badge rg-neutral">0.4.0</span>                                                                           | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`outcomes log`](#outcomes-log)                                                                                                                                        | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`callbacks create`](#callbacks-create)                                                                                                                                | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`callbacks list`](#callbacks-list)                                                                                                                                    | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`callbacks reschedule`](#callbacks-reschedule) / [`complete`](#callbacks-complete) / [`cancel`](#callbacks-cancel) <span className="rg-badge rg-neutral">0.4.0</span> | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`meetings schedule`](#meetings-schedule)                                                                                                                              | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`meetings list`](#meetings-list) / [`meetings get`](#meetings-get) <span className="rg-badge rg-neutral">0.4.0</span>                                                 | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`meetings update`](#meetings-update) <span className="rg-badge rg-neutral">0.4.0</span>                                                                               | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`meetings cancel`](#meetings-cancel) <span className="rg-badge rg-neutral">0.4.0</span>                                                                               | <span className="rg-badge rg-destructive">Destructive</span> | `--yes`                          |
+| [`campaigns list`](#campaigns-list) / [`campaigns get`](#campaigns-get)                                                                                                | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`campaigns status`](#campaigns-status)                                                                                                                                | <span className="rg-badge rg-write">Write</span>             | org admin                        |
+| [`campaigns leads`](#campaigns-leads)                                                                                                                                  | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`campaigns add-lead`](#campaigns-add-lead) / [`campaigns import-leads`](#campaigns-import-leads)                                                                      | <span className="rg-badge rg-write">Write</span>             | org admin                        |
+| [`campaigns delete-lead`](#campaigns-delete-lead)                                                                                                                      | <span className="rg-badge rg-destructive">Destructive</span> | `--yes` + org admin              |
+| [`campaigns analytics`](#campaigns-analytics)                                                                                                                          | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`analytics calls`](#analytics-calls) / [`analytics day`](#analytics-day)                                                                                              | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`dnc list`](#dnc-list)                                                                                                                                                | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`dnc check`](#dnc-check) <span className="rg-badge rg-neutral">0.4.0</span>                                                                                           | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`dnc add`](#dnc-add)                                                                                                                                                  | <span className="rg-badge rg-write">Write</span>             | —                                |
+| [`dnc remove`](#dnc-remove)                                                                                                                                            | <span className="rg-badge rg-destructive">Destructive</span> | `--yes`                          |
+| [`pipelines list`](#pipelines-list) / [`pipelines results`](#pipelines-results)                                                                                        | <span className="rg-badge rg-read">Read</span>               | admin policy                     |
+| [`voice-agents list`](#voice-agents-list) / [`voice-agents get`](#voice-agents-get)                                                                                    | <span className="rg-badge rg-read">Read</span>               | AI Voice Agents access           |
+| [`voice-agents call`](#voice-agents-call)                                                                                                                              | <span className="rg-badge rg-sensitive">Sensitive</span>     | `--yes` + AI Voice Agents access |
+| [`voice-agents cancel-call`](#voice-agents-cancel-call) <span className="rg-badge rg-neutral">0.4.0</span>                                                             | <span className="rg-badge rg-destructive">Destructive</span> | `--yes`                          |
+| [`voice-agents call-result`](#voice-agents-call-result) / [`voice-agents calls`](#voice-agents-calls)                                                                  | <span className="rg-badge rg-read">Read</span>               | AI Voice Agents access           |
+| [`voice-agents templates`](#lead-qualification) / [`qualifications`](#lead-qualification) <span className="rg-badge rg-neutral">0.4.0</span>                           | <span className="rg-badge rg-read">Read</span>               | AI Voice Agents access           |
+| [`voice-agents create-qualification`](#lead-qualification) / [`update-qualification`](#lead-qualification) <span className="rg-badge rg-neutral">0.4.0</span>          | <span className="rg-badge rg-write">Write</span>             | admin                            |
+| [`call <tool>`](#any-mcp-tool) <span className="rg-badge rg-neutral">0.4.0</span>                                                                                      | Depends on the tool                                          | `--yes` unless read-only         |
+| [`config show`](#config-and-knowledge) / [`config check`](#config-and-knowledge)                                                                                       | <span className="rg-badge rg-read">Read</span>               | —                                |
+| [`tools`](#config-and-knowledge) / [`flow`](#config-and-knowledge) / [`prompt`](#config-and-knowledge)                                                                 | <span className="rg-badge rg-read">Read</span>               | works offline                    |
+
+Commands marked <span className="rg-badge rg-neutral">0.4.0</span> require CLI 0.4.0 or later. Run `ringee --version` to check.
+
+## Account and workspace
+
+### `login`
+
+```text
+ringee login [--no-browser] [--with-token] [--backend-url <url>]
+```
+
+Authorizes the terminal in your browser and saves an API key for it. `--no-browser` prints the URL instead of opening it, for SSH sessions. `--with-token` reads an existing `ringee_sk_…` key from stdin. See [Configuration](/cli/configuration#log-in).
+
+### `logout`
+
+```text
+ringee logout
+```
+
+Revokes this terminal's API key and deletes the saved login.
+
+### `whoami`
+
+```text
+ringee whoami
+```
+
+Prints the account, the active workspace and the API key the terminal uses, and where that key came from.
+
+### `workspace list`
+
+```text
+ringee workspace list
+```
+
+Lists your personal workspace and every organization you belong to, and marks the active one.
+
+### `workspace use`
+
+```text
+ringee workspace use <workspace>
+```
+
+Switches the active workspace: `personal`, an organization id or its exact name. The change applies to every client that uses your API keys. See [Workspaces](/mcp/workspaces).
 
 ## Contacts
 
@@ -134,6 +196,34 @@ ringee contacts update <contactId>
 
 Accepts `--phone`, `--name`, `--first`, `--last`, `--email`, `--title`, `--company`. Only the flags you pass change.
 
+### `contacts upsert`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee contacts upsert --phone <e164> [options]
+```
+
+Finds the contact with that phone number, or creates it. Safe to repeat: on an existing contact, only the flags you pass change, and `--note` is saved only on creation.
+
+| Option                                                            | Description                                                            |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `--phone <e164>`                                                  | **Required.** The key used to find or create the contact               |
+| `--name`, `--first`, `--last`, `--email`, `--title`, `--company`  | Contact fields                                                         |
+| `--state`, `--website`, `--revenue`, `--company-size`, `--source` | More contact fields                                                    |
+| `--note <note>`                                                   | Initial note, saved only when the contact is created                   |
+| `--tags <ids>`                                                    | Comma-separated workspace tag ids; replaces the tags. `""` clears them |
+
+### `contacts note`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee contacts note <contactId> --content "Asked for pricing"
+```
+
+Appends a note to a contact. Each run adds a note.
+
 ### `contacts delete`
 
 ```text
@@ -151,6 +241,42 @@ ringee contacts delete <contactId>
 ringee contacts get <contactId>          # verify the number first
 ringee contacts delete <contactId> --confirm-phone +14155552671 --yes
 ```
+
+## Tags and lists
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+### `tags list`
+
+```text
+ringee tags list
+```
+
+Lists the workspace's tags and their ids, for `contacts upsert --tags`.
+
+### `lists list`
+
+```text
+ringee lists list [--search <text>] [--page <n>] [--limit <n>]
+```
+
+Lists the contact lists you can see. Page size max 50.
+
+### `lists get`
+
+```text
+ringee lists get <listId>
+```
+
+Shows one list and its contact count.
+
+### `lists contacts`
+
+```text
+ringee lists contacts <listId> [--search <text>] [--page <n>] [--limit <n>]
+```
+
+Lists the contacts in a list, each with the latest result logged for it in the list.
 
 ## Leads
 
@@ -203,6 +329,16 @@ Bulk-imports candidates as contacts, deduplicated by phone number. Does not reve
 
 ## Call sessions
 
+### `sessions list`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee sessions list [--status <status>] [--page <n>] [--limit <n>]
+```
+
+Lists the visible sessions with their status and expiry. `--status` is `draft`, `ready`, `active`, `paused`, `completed`, `expired` or `revoked`. Never prints magic links.
+
 ### `sessions create`
 
 <span className="rg-badge rg-sensitive">Sensitive</span>
@@ -215,6 +351,7 @@ Mints a magic link someone can open to dial through a queue without logging in.
 | `--phone <e164>`          | Raw phone in the queue (repeatable)             |
 | `--title <title>`         | Session title                                   |
 | `--campaign <campaignId>` | Attribute calls to a campaign                   |
+| `--expires <minutes>`     | Link validity in minutes; defaults to 60        |
 | `--max-calls <n>`         | Auto-complete after N calls                     |
 | `-y, --yes`               | **Required.** Confirms minting a shareable link |
 
@@ -266,28 +403,55 @@ ringee sessions revoke <callSessionId>
 
 Full call detail, newest first.
 
-| Option                               | Description                                       |
-| ------------------------------------ | ------------------------------------------------- |
-| `--contact <contactId>`              | Filter to one contact                             |
-| `--outcome <outcomes...>`            | Filter by logged outcome                          |
-| `--status <statuses...>`             | Filter by status, e.g. `completed`                |
-| `--from <iso>` / `--to <iso>`        | Created-at range                                  |
-| `--full`                             | Print the full transcription instead of a preview |
-| `-p, --page <n>` / `-l, --limit <n>` | Pagination, max 50                                |
+| Option                               | Description                                                        |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `--contact <contactId>`              | Filter to one contact                                              |
+| `--campaign <campaignId\|none>`      | One campaign, or `none` for calls outside campaigns                |
+| `--agent <id\|any\|none>`            | An AI Voice Agent, any agent, or `none` for people's calls (0.4.0) |
+| `--outcome <outcomes...>`            | Filter by logged outcome                                           |
+| `--status <statuses...>`             | Filter by status, e.g. `completed`                                 |
+| `--from <iso>` / `--to <iso>`        | Created-at range                                                   |
+| `--full`                             | Print the full transcription instead of a preview                  |
+| `-p, --page <n>` / `-l, --limit <n>` | Pagination, max 50                                                 |
 
 ```bash
 ringee calls list --outcome sale --from 2026-05-01T00:00:00Z --full
 ```
 
+### `calls get`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee calls get <callId>
+```
+
+Shows one call with its outcome, recording and transcript.
+
+### `dispositions list`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee dispositions list
+```
+
+Lists the workspace's dispositions and the canonical outcome each one maps to.
+
 ### `outcomes log`
 
 ```text
-ringee outcomes log <callId> <outcome>
+ringee outcomes log <callId> [outcome]
 ```
 
-| Option          | Description              |
-| --------------- | ------------------------ |
-| `--note <note>` | Free-text follow-up note |
+Records how a call went: an outcome such as `interested` or `meeting_booked`, or one of the workspace's dispositions.
+
+| Option                          | Description                                                        |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `--disposition <dispositionId>` | A workspace disposition; its canonical outcome is recorded (0.4.0) |
+| `--note <note>`                 | Free-text follow-up note                                           |
+
+CLI 0.3.0 requires the `<outcome>` argument and has no `--disposition`.
 
 ### `callbacks create`
 
@@ -317,20 +481,98 @@ Lists callbacks soonest first, with the contact and originating campaign.
 | `--status <status>`                  | `scheduled`, `due`, `in_progress`, `completed`, `missed` or `cancelled` |
 | `-p, --page <n>` / `-l, --limit <n>` | Pagination, max 50                                                      |
 
+### `callbacks reschedule`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee callbacks reschedule <callbackId> <scheduledAt>
+```
+
+Moves a callback to a new future time, ISO-8601 with an offset. A time the contact agreed to on a call cannot be moved; cancel it and create a new one.
+
+### `callbacks complete`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee callbacks complete <callbackId>
+```
+
+Marks a callback as completed and clears its reminders.
+
+### `callbacks cancel`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee callbacks cancel <callbackId>
+```
+
+Cancels a callback and withdraws its reminders.
+
 ### `meetings schedule`
 
 ```text
 ringee meetings schedule <contactId> <scheduledAt>
 ```
 
-| Option                    | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `--title <title>`         | Meeting title                                          |
-| `--duration <minutes>`    | Defaults to 30                                         |
-| `--location <location>`   | Address or video URL                                   |
-| `--email <attendeeEmail>` | Send an external calendar invitation when connected    |
-| `--call <callId>`         | Source call; also sets its outcome to `meeting_booked` |
-| `--notes <notes>`         | Notes                                                  |
+| Option                    | Description                                                             |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `--title <title>`         | Meeting title                                                           |
+| `--duration <minutes>`    | Defaults to 30                                                          |
+| `--location <location>`   | Address or video URL                                                    |
+| `--email <attendeeEmail>` | Send an external calendar invitation when connected                     |
+| `--call <callId>`         | Source call; also sets its outcome to `meeting_booked`                  |
+| `--calendar <calendarId>` | Ringee calendar to book on; defaults to the workspace's global calendar |
+| `--notes <notes>`         | Notes                                                                   |
+
+### `meetings list`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee meetings list [options]
+```
+
+| Option                        | Description                                            |
+| ----------------------------- | ------------------------------------------------------ |
+| `--status <status>`           | `scheduled`, `completed`, `cancelled` or `rescheduled` |
+| `--calendar <calendarId>`     | Only meetings on one Ringee calendar                   |
+| `--from <iso>` / `--to <iso>` | Window, ISO-8601 with an offset                        |
+| `--search <text>`             | Text to match                                          |
+| `--page <n>` / `--limit <n>`  | Pagination, max 50                                     |
+
+### `meetings get`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee meetings get <meetingId>
+```
+
+### `meetings update`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee meetings update <meetingId> [--at <iso>] [--duration <minutes>] [--title <title>] [--location <location>] [--notes <notes>]
+```
+
+Changes only the fields you pass, and updates the external calendar event when there is one.
+
+### `meetings cancel`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee meetings cancel <meetingId> --yes
+```
+
+<Warning>
+  **Destructive.** Requires `--yes`. Cancels the meeting and withdraws its
+  external calendar event.
+</Warning>
 
 ## Campaigns
 
@@ -467,6 +709,8 @@ Reads the same call-performance data shown on the dashboard overview.
 | `--scope <scope>`               | `personal` or `organization`                                                     |
 | `--member <userId>`             | One member; organization admins only                                             |
 | `--include <blocks...>`         | Any of `kpis`, `funnel`, `by-outcome`, `over-time`, `best-time-of-day`, `agents` |
+| `--agent <id\|any\|none>`       | An AI Voice Agent, any agent, or `none` for people's calls (0.4.0)               |
+| `--utc-offset <offset>`         | UTC offset for preset ranges, such as `-04:00` (0.4.0)                           |
 
 If `--include` is omitted, Ringee computes `kpis`, `funnel` and `by-outcome`.
 
@@ -504,6 +748,16 @@ ringee dnc list
 | ------------------------------------ | ------------------------------- |
 | `-s, --search <fragment>`            | Filter by phone-number fragment |
 | `-p, --page <n>` / `-l, --limit <n>` | Pagination, max 50              |
+
+### `dnc check`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee dnc check <phoneNumber>
+```
+
+Tells you whether one E.164 number is on the workspace's list.
 
 ### `dnc add`
 
@@ -565,15 +819,25 @@ ringee pipelines results follow_up_recommendations --campaign <campaignId> --sta
 
 ## AI Voice Agents
 
-These commands require an active organization workspace. A voice-agent call runs server-side; the CLI can exit while the conversation continues.
+These commands work in organization workspaces and in personal workspaces enrolled in the AI Voice Agents pilot. A voice-agent call runs server-side; the CLI can exit while the conversation continues.
 
 ### `voice-agents list`
 
 ```text
-ringee voice-agents list
+ringee voice-agents list [--type <type>] [--page <n>] [--limit <n>]
 ```
 
-Lists agents, their type and status, required variables, default caller number and usable Ringee caller-number ids.
+Lists agents, their type and status, required variables, default caller number and usable Ringee caller-number ids. `--type`, `--page` and `--limit` (max 100) require 0.4.0.
+
+### `voice-agents get`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee voice-agents get <agentId>
+```
+
+Shows one agent's configuration summary and the variables it accepts.
 
 ### `voice-agents call`
 
@@ -586,13 +850,14 @@ ringee voice-agents call <agentId> --to <phone> --var <name=value> --yes
   required.
 </Warning>
 
-| Option               | Description                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| `--to <phone>`       | **Required.** Destination in E.164                                                               |
-| `--from <numberId>`  | Ringee phone-number id to call from; otherwise use the agent default or the sole eligible number |
-| `--var <name=value>` | Dynamic conversation variable; repeatable and values may contain `=`                             |
-| `--external-id <id>` | Your id, returned later under `metadata.external_id`                                             |
-| `-y, --yes`          | **Required.** Confirm the real, billed call                                                      |
+| Option                    | Description                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `--to <phone>`            | **Required.** Destination in E.164                                                                    |
+| `--from <numberId>`       | Ringee phone-number id to call from; otherwise use the agent default or the sole eligible number      |
+| `--var <name=value>`      | Dynamic conversation variable; repeatable and values may contain `=`                                  |
+| `--external-id <id>`      | Your id, returned later under `metadata.external_id`                                                  |
+| `--idempotency-key <key>` | Reuse the same key when retrying; a repeat returns the original call instead of dialing again (0.4.0) |
+| `-y, --yes`               | **Required.** Confirm the real, billed call                                                           |
 
 ```bash
 ringee voice-agents call <agentId> \
@@ -609,9 +874,59 @@ ringee voice-agents call <agentId> \
 ringee voice-agents call-result <callId>
 ```
 
-Read the current status and, once analysis is ready, the outcome, summary, sentiment, extracted data and metadata. Poll deliberately; retrying `voice-agents call` starts another call.
+Read the current status and, once analysis is ready, the outcome, summary, sentiment, extracted data and metadata. Poll deliberately; retrying `voice-agents call` without the same `--idempotency-key` starts another call.
+
+### `voice-agents calls`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee voice-agents calls <agentId> [--page <n>] [--limit <n>]
+```
+
+Lists the calls one agent has made. Page size max 100.
+
+### `voice-agents cancel-call`
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee voice-agents cancel-call <callId> --yes
+```
+
+Cancels a call that is still queued for provider capacity. A call that is already dialing cannot be cancelled.
+
+### Lead qualification
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+| Command                                                                                                                             | Description                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `ringee voice-agents templates`                                                                                                     | List qualification templates with their configuration            |
+| `ringee voice-agents create-qualification --name <name> [--template <t>] [--config <file>]`                                         | Create a Lead Qualification agent; places no call. Admins only   |
+| `ringee voice-agents update-qualification <agentId> --config <file>`                                                                | Replace the qualification settings with a JSON file. Admins only |
+| `ringee voice-agents qualifications [--agent <id>] [--classification <id>] [--status <status>] [--min-score <n>] [--max-score <n>]` | List structured results                                          |
+
+Templates are `bant`, `basic`, `b2b`, `real_estate`, `agency`, `saas` and `custom`. See [Lead qualification](/voice-agents/api-reference#lead-qualification).
 
 See [AI Voice Agents from the CLI](/voice-agents/cli) for the end-to-end workflow and type-specific variables.
+
+## Any MCP tool
+
+<span className="rg-badge rg-neutral">0.4.0</span>
+
+```text
+ringee call <tool> [--input '<JSON object>'] [--yes]
+```
+
+Invokes any [MCP tool](/mcp/tools) by name, including tools without a curated command, and prints its JSON result.
+
+```bash
+ringee call list_tags --json
+ringee call search_calls --input '{"agentId":"any","limit":5}' --json
+```
+
+A sensitive, destructive or unclassified tool needs `--yes`, which an agent passes only after the person agrees. Put any confirmation fields the tool requires, such as `"confirm": true`, in the `--input` JSON. With `--json`, a refusal prints Ringee's error object on stdout and the command exits `1`.
 
 ## Config and knowledge
 

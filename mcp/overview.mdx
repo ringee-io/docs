@@ -8,7 +8,7 @@ Ringee ships a built-in **MCP server**. Connect it to Claude, ChatGPT, Cursor or
 
 <CardGroup cols={2}>
   <Card title="Connect a client" icon="plug" href="/mcp/connect">
-    Get your MCP URL and wire it into Claude or ChatGPT
+    Create an API key and add Ringee to Claude, Cursor or ChatGPT
   </Card>
   <Card title="Tool reference" icon="list" href="/mcp/tools">
     Every tool, its inputs and what it returns
@@ -17,19 +17,20 @@ Ringee ships a built-in **MCP server**. Connect it to Claude, ChatGPT, Cursor or
 
 ## What the assistant can do
 
-| Area            | Tools                                                                              |
-| --------------- | ---------------------------------------------------------------------------------- |
-| Workspaces      | List available workspaces, switch between personal and organization                |
-| Contacts        | Search, fetch details, create, update, soft-delete, find by call outcome           |
-| Calls           | List full call history including outcome, transcription and recording URL          |
-| Follow-ups      | Log call outcomes, schedule callbacks, book meetings                               |
-| Call sessions   | Create, inspect, update and revoke magic-link dialing queues                       |
-| Prospecting     | Search leads, reveal contact info, bulk-import as contacts (Apollo or Prospeo)     |
-| Campaigns       | List configuration and leads, change status, add or remove leads, read performance |
-| Analytics       | Dashboard KPIs, outcome funnels, daily activity and per-agent performance          |
-| Compliance      | List, add and explicitly remove Do Not Call entries                                |
-| AI pipelines    | Read follow-up, script and objection-analysis results                              |
-| AI Voice Agents | List configured agents, start a real conversation and read its structured result   |
+| Area            | Tools                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Workspaces      | Show the current identity, list available workspaces, switch between personal and organization         |
+| Contacts        | Search, fetch details, create, upsert by phone number, update, add notes, soft-delete, find by outcome |
+| Tags and lists  | List tags, read contact lists and their entries                                                        |
+| Calls           | Search call history, read one call with its outcome, transcription and recording                       |
+| Follow-ups      | Log outcomes and dispositions, create and manage callbacks, book, update and cancel meetings           |
+| Call sessions   | Create, list, inspect, update and revoke magic-link dialing queues                                     |
+| Prospecting     | Search leads, reveal contact info, bulk-import as contacts (Apollo or Prospeo)                         |
+| Campaigns       | List configuration and leads, change status, add or remove leads, read performance                     |
+| Analytics       | Dashboard KPIs, outcome funnels, daily activity and per-agent performance                              |
+| Compliance      | List, check, add and explicitly remove Do Not Call entries                                             |
+| AI pipelines    | Read follow-up, script and objection-analysis results                                                  |
+| AI Voice Agents | List and read agents, start or cancel a call, read results, create and tune lead qualification agents  |
 
 ## Architecture
 
@@ -46,39 +47,45 @@ flowchart LR;
     api[Ringee services]:::svc
     db[(PostgreSQL)]:::data
 
-    claude -- "SSE + JSON-RPC" --> mcp
+    claude -- "Streamable HTTP or SSE" --> mcp
     mcp --> api
     api --> db
 ```
 
 Every tool call resolves to the same domain services the dashboard uses, so permissions, credit rules and workspace scoping behave identically no matter where the request comes from.
 
-## Two endpoints, two auth models
+## Authentication
 
-| Endpoint               | Auth                           | Use for                                                                  |
-| ---------------------- | ------------------------------ | ------------------------------------------------------------------------ |
-| `/api/mcp/:userId/sse` | The ids embedded in the URL    | Personal use — Claude Desktop, Cursor, the [`ringee` CLI](/cli/overview) |
-| `/api/mcp/chatgpt/sse` | OAuth 2.1 bearer token (Clerk) | Multi-user apps — the ChatGPT connector                                  |
+| Endpoint                      | Credential                                             | Use for                                                                            |
+| ----------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `/api/mcp` and `/api/mcp/sse` | Personal API key (`Authorization: Bearer ringee_sk_…`) | Claude Code, Cursor, the [`ringee` CLI](/cli/overview), your own agents            |
+| `/api/mcp/k/<key>/sse`        | Connection URL that carries a personal API key         | Clients that only accept a URL — claude.ai, Claude Desktop, the Claude Code plugin |
+| `/api/mcp/chatgpt/sse`        | OAuth 2.1 bearer token (Clerk)                         | Multi-user apps — the ChatGPT connector                                            |
+
+A personal API key acts as the user who created it. Create keys and connection URLs under **Integrations → Connectors**. URLs with a user or organization id in the path are retired and return `410 Gone`. See [Connect a client](/mcp/connect).
 
 <Warning>
-  The URL-scoped endpoint grants access to the workspace it names. Treat your
-  MCP URL like a password: do not paste it in shared documents, tickets or
-  screenshots.
+  An API key or connection URL grants that user's access. Do not paste it in
+  shared documents, tickets or screenshots, and revoke it if it leaks.
 </Warning>
 
 ## Workspace scoping
 
-Everything an assistant reads or writes is scoped to the **active workspace** — your personal account or one organization. The assistant can move between them with `switch_workspace`, with no re-authentication. See [Workspaces](/mcp/workspaces).
+Everything an assistant reads or writes is scoped to the **active workspace** — your personal account or one organization. The assistant can move between them with `switch_workspace`, with no re-authentication. Inside an organization, a member who is not an admin reaches only their own calls, transcripts, recordings and call sessions. See [Workspaces](/mcp/workspaces).
 
 ## Safety model
 
 Tools are annotated with the MCP trust hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so clients can warn before something consequential happens.
 
-- **Destructive** tools include contact deletion, session revocation, campaign-lead removal and DNC removal. Their confirmation rules depend on the target.
+- **Destructive** tools include contact deletion, session revocation, campaign-lead removal, DNC removal, meeting cancellation and cancelling a queued AI Voice Agent call. Each one requires an explicit confirmation argument.
 - **Sensitive** tools include lead reveal, call-session creation and `start_ai_voice_agent_call`.
-- `start_ai_voice_agent_call` starts a real, billed call. `reveal_lead` uses the connected enrichment provider's allowance instead of Ringee calling credits; lead search itself is free.
+- `start_ai_voice_agent_call` starts a real, billed call. Pass an `idempotencyKey` so a retry never places a second call. `reveal_lead` uses the connected enrichment provider's allowance instead of Ringee calling credits; lead search itself is free.
 
 See [Safety and confirmations](/mcp/safety).
+
+## Tool results
+
+Each tool returns one JSON object as a text block, and the same object in `structuredContent`. When Ringee refuses an action, the result has `isError: true` and the object carries `ok: false`, an `error` message and a `code` such as `not_found`, `forbidden` or `insufficient_credits`. See [Tool reference](/mcp/tools#conventions).
 
 ## Beyond the raw protocol
 
@@ -97,5 +104,5 @@ See [Safety and confirmations](/mcp/safety).
 ## Next steps
 
 <Card title="Connect your first client" icon="plug" href="/mcp/connect">
-  Get your MCP URL from the dashboard and paste it into Claude
+  Create an API key in the dashboard and add Ringee to your client
 </Card>

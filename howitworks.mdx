@@ -74,16 +74,16 @@ Workflow names and inputs are shared through a contracts file, so the backend an
 
 Ringee is a pnpm workspaces monorepo. Business logic lives in shared packages rather than in any single app:
 
-| Package                                    | Purpose                                                                                                     |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `@ringee/database`                         | Prisma client, schema and migrations                                                                        |
-| `@ringee/platform`                         | Auth, Redis, email, storage, Stripe, telephony, voice-agent and AI provider adapters, notifications, crypto |
-| `@ringee/services`                         | Domain services — call, contact, campaign, credit, subscription, recording, dashboard and AI Voice Agents   |
-| `@ringee/configuration`                    | Centralized environment config with startup validation                                                      |
-| `@ringee/frontend-shared`                  | Shared React components, hooks and utilities                                                                |
-| `@ringee/dialer-core`, `@ringee/dialer-ui` | The dialer engine and UI, shared by the web app and the browser extension                                   |
-| `@ringee/dialer-sdk`                       | The public browser [Dialer SDK](/dialer-sdk/overview)                                                       |
-| `@ringee-io/agent`                         | Shared MCP schemas, tool catalog, prompts and safety rules for MCP, CLI and apps                            |
+| Package                                    | Purpose                                                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@ringee/database`                         | Prisma client, schema and migrations                                                                                                       |
+| `@ringee/platform`                         | Auth, Redis, email, storage, Stripe, telephony, voice-agent and AI provider adapters, notifications, crypto                                |
+| `@ringee/services`                         | Domain services — call, contact, campaign, credit, subscription, recording, dashboard and AI Voice Agents                                  |
+| `@ringee/configuration`                    | Centralized environment config with startup validation                                                                                     |
+| `@ringee/frontend-shared`                  | Shared React components, hooks and utilities                                                                                               |
+| `@ringee/dialer-core`, `@ringee/dialer-ui` | The dialer engine and UI, shared by the web app and the browser extension                                                                  |
+| `@ringee/dialer-sdk`                       | The public browser [Dialer SDK](/dialer-sdk/overview)                                                                                      |
+| `@ringee-io/agent`                         | The operation catalog: each programmable operation's contract and policy across the Public API, MCP and CLI, plus prompts and safety rules |
 
 This is why the Public API—including AI Voice Agents—the MCP server, the CLI and the Dialer SDK preserve the same workspace and business rules: they are different entry points into the same service layer.
 

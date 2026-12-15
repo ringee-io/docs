@@ -3,15 +3,17 @@ title: Use it from an agent
 description: "Give any shell-capable agent access to Ringee"
 ---
 
-Any agent harness that can run shell commands can operate Ringee through the CLI — no MCP client implementation required. Install it, export the connection, and have the agent call commands with `--json`.
+Any agent harness that can run shell commands can operate Ringee through the CLI — no MCP client implementation required. Install it, give it an API key, and have the agent call commands with `--json`.
 
 ```bash
 npm i -g ringee
-export RINGEE_MCP_URL="https://api.ringee.io/api/mcp/<userId>/sse"
+export RINGEE_API_KEY="ringee_sk_…"   # a key created for this agent
 
-ringee config check                 # confirm connectivity
+ringee whoami                       # confirm the account and workspace
 ringee contacts search acme --json  # machine-readable for the agent
 ```
+
+Create a separate key for each agent under **Integrations → Connectors → API keys**, so you can revoke one agent without affecting the others. On your own computer, `ringee login` also works. See [Configuration](/cli/configuration).
 
 This works with Claude Code, OpenClaw, Hermes, a cron job, or your own loop.
 
@@ -25,15 +27,18 @@ This works with Claude Code, OpenClaw, Hermes, a cron job, or your own loop.
 
 The guardrails live in the CLI, not in the prompt. An autonomous agent cannot spend credits, mint a magic link or delete a contact without passing a flag that encodes a deliberate decision:
 
-| Action                  | Required                                        |
-| ----------------------- | ----------------------------------------------- |
-| `leads reveal`          | `--yes`                                         |
-| `sessions create`       | `--yes`                                         |
-| `sessions revoke`       | `--yes`                                         |
-| `contacts delete`       | `--confirm-phone <storedPhone>` **and** `--yes` |
-| `campaigns delete-lead` | `--yes`                                         |
-| `dnc remove`            | `--yes`                                         |
-| `voice-agents call`     | `--yes`                                         |
+| Action                     | Required                                                  |
+| -------------------------- | --------------------------------------------------------- |
+| `leads reveal`             | `--yes`                                                   |
+| `sessions create`          | `--yes`                                                   |
+| `sessions revoke`          | `--yes`                                                   |
+| `contacts delete`          | `--confirm-phone <storedPhone>` **and** `--yes`           |
+| `campaigns delete-lead`    | `--yes`                                                   |
+| `dnc remove`               | `--yes`                                                   |
+| `meetings cancel`          | `--yes`                                                   |
+| `voice-agents call`        | `--yes`                                                   |
+| `voice-agents cancel-call` | `--yes`                                                   |
+| `call <tool>`              | `--yes` for a sensitive, destructive or unclassified tool |
 
 Without them the command exits non-zero with an explanation, which the agent can relay to the user instead of guessing.
 
@@ -79,11 +84,12 @@ Ask the user, then pass the flag:
 ringee sessions create --contact <id> --title "Tue outbound" --yes --json
 ```
 
-For an autonomous phone conversation, resolve the agent first, name the destination to the user and wait for approval before starting it:
+For an autonomous phone conversation, resolve the agent first, name the destination to the user and wait for approval before starting it. Pass an idempotency key, so a retried command never places a second call:
 
 ```bash
 ringee voice-agents list --json
-ringee voice-agents call <agentId> --to +13055550123 --var first_name=Carlos --yes --json
+ringee voice-agents call <agentId> --to +13055550123 --var first_name=Carlos \
+  --idempotency-key crm-42-call-1 --yes --json
 ```
 
 </Step>
@@ -95,14 +101,27 @@ Sensitive commands exit non-zero when the confirmation flag is missing. Treat th
 </Step>
 </Steps>
 
+## Call any tool
+
+`ringee call` invokes any MCP tool by name, including tools without a curated command. Pass the tool's arguments as one JSON object:
+
+```bash
+ringee call search_contacts --input '{"query":"acme","limit":5}' --json
+ringee call list_tags --json
+```
+
+The CLI checks the tool's safety class first. A sensitive, destructive or unclassified tool needs `--yes`, which the agent passes only after the user agrees. Include any confirmation fields the tool requires, such as `"confirm": true`, in the JSON itself. With `--json`, a refusal prints Ringee's error object on stdout and the command exits `1`. See the [MCP tool reference](/mcp/tools) for every tool and its arguments.
+
+<Note>`ringee call` requires CLI 0.4.0 or later.</Note>
+
 ## Build on the agent layer directly
 
-If you are writing TypeScript instead of shelling out, use `@ringee-io/agent` — the package the CLI itself is built on. It contains no business logic: it validates input, talks to the MCP, and shares the catalog, flows, prompts and rules.
+If you are writing TypeScript inside a checkout of the [Ringee repository](https://github.com/ringee-io/ringee-app), use `@ringee-io/agent` — the workspace package the CLI itself is built on. It is not published to npm. It contains no business logic: it validates input, talks to the MCP, and shares the catalog, flows, prompts and rules.
 
 ```ts
 import { RingeeClient } from "@ringee-io/agent";
 
-// Reads RINGEE_MCP_URL, or RINGEE_BACKEND_URL + RINGEE_USER_ID [+ RINGEE_ORG_ID]
+// Reads RINGEE_API_KEY (+ RINGEE_BACKEND_URL), or RINGEE_MCP_URL
 const ringee = RingeeClient.fromEnv();
 
 const { contacts } = await ringee.searchContacts({ query: "acme" });
@@ -132,14 +151,14 @@ import {
 } from "@ringee-io/agent";
 ```
 
-| Export                | Purpose                                      |
-| --------------------- | -------------------------------------------- |
-| `RingeeClient`        | Typed facade — one method per capability     |
-| `RingeeMcpClient`     | Lower-level MCP SSE transport wrapper        |
-| `TOOL_CATALOG`        | Action → tool map with sensitivity classes   |
-| `PRIMARY_FLOW`        | The outbound flow definition                 |
-| `buildSystemPrompt()` | Composed prompt from catalog, flow and rules |
-| `schemas`, `types`    | Zod input schemas and result shapes          |
+| Export                | Purpose                                         |
+| --------------------- | ----------------------------------------------- |
+| `RingeeClient`        | Typed facade — one method per capability        |
+| `RingeeMcpClient`     | Lower-level MCP client (Streamable HTTP or SSE) |
+| `TOOL_CATALOG`        | Action → tool map with sensitivity classes      |
+| `PRIMARY_FLOW`        | The outbound flow definition                    |
+| `buildSystemPrompt()` | Composed prompt from catalog, flow and rules    |
+| `schemas`, `types`    | Zod input schemas and result shapes             |
 
 ## Next steps
 

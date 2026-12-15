@@ -29,17 +29,19 @@ Do not document or manually call the tokenized webhook URLs. Ringee provisions t
 
 ## Environment variables
 
-| Variable                                  | Default                      | Purpose                                                                                                    |
-| ----------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `AI_VOICE_AGENT_PROFIT_MARGIN`            | `1`                          | Multiplier applied to the provider's AI conversation cost before Ringee debits credits; must be at least 1 |
-| `AI_VOICE_AGENT_RINGEE_MODEL`             | `moonshotai/Kimi-K2.6`       | Model id behind Ringee AI                                                                                  |
-| `AI_VOICE_AGENT_OPENAI_MODEL`             | `openai/gpt-5.2`             | Model id behind the OpenAI BYOK choice                                                                     |
-| `AI_VOICE_AGENT_ANTHROPIC_MODEL`          | `anthropic/claude-haiku-4-5` | Model id behind the Anthropic BYOK choice                                                                  |
-| `AI_VOICE_AGENT_GOOGLE_MODEL`             | `google/gemini-2.5-flash`    | Model id behind the Google BYOK choice                                                                     |
-| `AI_VOICE_AGENT_MAX_CALL_SECONDS`         | `900`                        | Hard maximum for one call; must be at least 30 seconds                                                     |
-| `AI_VOICE_AGENT_TEST_SESSION_TTL_SECONDS` | `600`                        | Browser test-access lifetime; must be at least 60 seconds                                                  |
-| `AI_VOICE_AGENT_STORAGE_REGION`           | `us-central-1`               | Provider object-storage region for knowledge bases                                                         |
-| `AI_VOICE_AGENT_MAX_DOCUMENT_MB`          | `20`                         | Largest accepted knowledge document                                                                        |
+| Variable                                  | Default                      | Purpose                                                                                                                                               |
+| ----------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_VOICE_AGENT_PROFIT_MARGIN`            | `1`                          | Multiplier applied to the provider's AI conversation cost before Ringee debits credits; must be at least 1                                            |
+| `AI_VOICE_AGENT_RINGEE_MODEL`             | `moonshotai/Kimi-K2.6`       | Model id behind Ringee AI                                                                                                                             |
+| `AI_VOICE_AGENT_OPENAI_MODEL`             | `openai/gpt-5.2`             | Model id behind the OpenAI BYOK choice                                                                                                                |
+| `AI_VOICE_AGENT_ANTHROPIC_MODEL`          | `anthropic/claude-haiku-4-5` | Model id behind the Anthropic BYOK choice                                                                                                             |
+| `AI_VOICE_AGENT_GOOGLE_MODEL`             | `google/gemini-2.5-flash`    | Model id behind the Google BYOK choice                                                                                                                |
+| `AI_VOICE_AGENT_MAX_CALL_SECONDS`         | `900`                        | Hard maximum for one call; must be at least 30 seconds                                                                                                |
+| `AI_VOICE_AGENT_TEST_SESSION_TTL_SECONDS` | `600`                        | Browser test-access lifetime; must be at least 60 seconds                                                                                             |
+| `AI_VOICE_AGENT_STORAGE_REGION`           | `us-central-1`               | Provider object-storage region for knowledge bases                                                                                                    |
+| `AI_VOICE_AGENT_MAX_DOCUMENT_MB`          | `20`                         | Largest accepted knowledge document                                                                                                                   |
+| `AI_VOICE_AGENT_PERSONAL_PILOT_USER_IDS`  | Empty                        | Ringee user ids, comma-separated, whose personal workspaces get AI Voice Agents; `*` for every personal workspace. Organizations always have them     |
+| `AI_VOICE_AGENT_AUTOMATIONS_ORG_IDS`      | Empty                        | Organization ids, comma-separated, with automated agent work such as reminder calls; `*` for every organization. It never admits a personal workspace |
 
 The voice leg also uses `TELNYX_API_KEY`, normal call margin settings and Ringee's storage configuration for recovered recordings. Set `TELNYX_OUTBOUND_VOICE_PROFILE_ID` to pin calls to an explicit Telnyx billing route; if it is omitted, Ringee leaves the provider's default route in place.
 

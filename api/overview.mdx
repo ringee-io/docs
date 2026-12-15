@@ -1,42 +1,49 @@
 ---
 title: Public API overview
 sidebarTitle: Overview
-description: "Sync CRM data and run AI Voice Agents with a Custom Integration API key"
+description: "Work with Ringee contacts, calls, follow-ups, campaigns and AI Voice Agents from your own server"
 ---
 
-The Ringee **Public API** uses **Custom Integrations** to let an external system sync contacts and companies, receive call activity, open a secure dialer and run AI Voice Agents.
-
-CRM synchronization is bidirectional and event-based. AI Voice Agent execution uses resource-oriented endpoints that return call ids for asynchronous result polling.
+The Ringee **Public API** lets an external system work with a Ringee workspace from its own server. Each **Custom Integration** issues one secret API key. With it you can read and write contacts, calls, callbacks, meetings, campaigns and Do Not Call entries, run AI Voice Agents, sync a CRM through events and receive call activity on your webhook.
 
 <CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/api/quickstart">
+    Make your first requests in five minutes
+  </Card>
   <Card title="Authentication" icon="key" href="/api/authentication">
     Create an integration and get your `cik_live_` API key
-  </Card>
-  <Card title="AI Voice Agents" icon="robot" href="/voice-agents/api-reference">
-    List agents, start calls and read structured results
   </Card>
   <Card
     title="Build an integration"
     icon="wrench"
     href="/api/build-an-integration"
   >
-    End-to-end guide with idempotency, retries and loop prevention
+    Sync a CRM end to end with events, webhooks and click-to-call
+  </Card>
+  <Card title="AI Voice Agents" icon="robot" href="/voice-agents/api-reference">
+    Start autonomous calls and read structured results
   </Card>
 </CardGroup>
 
 ## What you can do
 
-| Capability                                   | Direction    | Endpoint                                      |
-| -------------------------------------------- | ------------ | --------------------------------------------- |
-| Create and update contacts and companies     | CRM → Ringee | `POST /api/integrations/custom/webhook`       |
-| Archive deleted contacts and companies       | CRM → Ringee | `POST /api/integrations/custom/webhook`       |
-| Open a secure dialer for a contact           | CRM → Ringee | `POST /api/integrations/custom/click-to-call` |
-| List configured AI Voice Agents              | App → Ringee | `GET /api/v1/ai-voice-agents`                 |
-| Start an autonomous AI voice call            | App → Ringee | `POST /api/v1/ai-voice-agents/:id/calls`      |
-| Read AI voice call results                   | App → Ringee | `GET /api/v1/ai-voice-agents/calls/:callId`   |
-| Receive completed, missed and failed calls   | Ringee → App | Your webhook URL                              |
-| Receive outcomes, notes, callbacks, meetings | Ringee → App | Your webhook URL                              |
-| Receive recordings and Do Not Call entries   | Ringee → App | Your webhook URL                              |
+| Capability                                                           | Direction    | Endpoint                                                        |
+| -------------------------------------------------------------------- | ------------ | --------------------------------------------------------------- |
+| Search, create, upsert, update and delete contacts; add notes        | App → Ringee | `/api/v1/contacts`                                              |
+| Read contact lists, tags and dispositions                            | App → Ringee | `/api/v1/contact-lists`, `/api/v1/tags`, `/api/v1/dispositions` |
+| Read call history, call detail and recordings                        | App → Ringee | `/api/v1/calls`                                                 |
+| Schedule, reschedule, complete and cancel callbacks                  | App → Ringee | `/api/v1/callbacks`                                             |
+| Book, update and cancel meetings                                     | App → Ringee | `/api/v1/meetings`                                              |
+| Read campaigns, add leads and read performance                       | App → Ringee | `/api/v1/campaigns`                                             |
+| Check and add Do Not Call numbers                                    | App → Ringee | `/api/v1/dnc`                                                   |
+| Run AI Voice Agents and read structured results                      | App → Ringee | `/api/v1/ai-voice-agents`                                       |
+| Sync contacts and companies from a CRM                               | CRM → Ringee | `POST /api/integrations/custom/webhook`                         |
+| Open a secure dialer for a contact                                   | CRM → Ringee | `POST /api/integrations/custom/click-to-call`                   |
+| Receive completed, missed and failed calls                           | Ringee → App | Your webhook URL                                                |
+| Receive outcomes, notes, callbacks, meetings and lead qualifications | Ringee → App | Your webhook URL                                                |
+| Receive recordings and Do Not Call entries                           | Ringee → App | Your webhook URL                                                |
+
+Every route, parameter and response is in the **API reference** section of this tab.
 
 ## How it works
 
@@ -45,23 +52,37 @@ flowchart LR;
     classDef crm fill:#22C55E,color:white,stroke:#fff
     classDef ringee fill:#15803D,color:white,stroke:#fff
 
-    crm[Your CRM]:::crm
+    crm[Your server or CRM]:::crm
     ringee[Ringee]:::ringee
 
-    crm -- "POST /webhook (X-Ringee-Api-Key)" --> ringee
+    crm -- "REST /api/v1 (cik_live_ key)" --> ringee
+    crm -- "POST /webhook (CRM events)" --> ringee
     crm -- "POST /click-to-call" --> ringee
-    crm -- "POST /v1/ai-voice-agents/:id/calls" --> ringee
     ringee -- "signed webhook (Ringee-Signature)" --> crm
 ```
 
-- **Inbound** (CRM → Ringee): you send events to a single Ringee endpoint, authenticated with your secret API key. See [Inbound events](/api/inbound-events).
-- **Outbound** (Ringee → CRM): Ringee sends HMAC-signed events to the URL you configure, with automatic retries. See [Outbound webhooks](/api/outbound-webhooks).
+- **Resources** (`/api/v1`): your server reads and changes Ringee data directly, like contacts, calls, callbacks and meetings. See the API reference.
+- **Inbound events** (CRM → Ringee): you push contact and company changes to one Ringee endpoint as events. See [Inbound events](/api/inbound-events).
+- **Outbound webhooks** (Ringee → CRM): Ringee sends HMAC-signed events to the URL you configure, with automatic retries. See [Outbound webhooks](/api/outbound-webhooks).
 - **Click-to-call**: you exchange a contact for a short-lived, signed dialer URL your agent opens in the browser. See [Click-to-call](/api/click-to-call).
-- **AI Voice Agents**: your server lists configured agents, starts calls and polls normalized results. See [AI Voice Agents API](/voice-agents/api-reference).
+- **AI Voice Agents**: your server starts autonomous calls and polls normalized results. See [AI Voice Agents API](/voice-agents/api-reference).
+
+## Conventions
+
+| Topic         | Rule                                                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format        | JSON request and response bodies. Send `Content-Type: application/json`.                                                                                                   |
+| Phone numbers | E.164, such as `+14155550123`. URL-encode the `+` as `%2B` in a query string.                                                                                              |
+| Times         | ISO-8601 with a UTC offset, such as `2026-05-23T14:30:00-04:00`. Responses use UTC.                                                                                        |
+| Pagination    | `page` starts at 1, and `limit` caps at 50 or 100 depending on the route. List responses include `total`, `page` and `limit`, and most include `totalPages`.               |
+| Field names   | Query parameters are `snake_case`, such as `contact_id`, except on lead qualification results. Request bodies are `camelCase`, except Start Call, which uses `snake_case`. |
+| Errors        | A JSON body with `statusCode`, `message` and `error`, plus `code` where an operation documents one. See [Errors and logs](/api/logs-and-errors).                           |
+| Rate limit    | 600 requests per 60 seconds per integration. Above it, `429` with `Retry-After`. See [Retries and idempotency](/api/idempotency).                                          |
+| Compatibility | Responses can gain fields. Ignore keys you do not know. Check [`GET /api/v1/capabilities`](/api-reference/workspace/get-capabilities) before relying on a feature.         |
 
 ## The event envelope
 
-Every event in both directions shares the same envelope:
+Inbound and outbound events share the same envelope:
 
 ```json
 {
@@ -113,8 +134,8 @@ Ringee exposes several ways to build on top of it. They solve different problems
 
 <CardGroup cols={2}>
   <Card title="Public API" icon="webhook" href="/api/overview">
-    **Server to server.** Sync CRM records and receive call activity. Requires a
-    backend.
+    **Server to server.** Read and write workspace data, sync CRM records and
+    receive call activity. Requires a backend.
   </Card>
   <Card title="Dialer SDK" icon="phone" href="/dialer-sdk/overview">
     **Browser.** Embed a real dialer in your own web app. No backend required.
@@ -122,18 +143,18 @@ Ringee exposes several ways to build on top of it. They solve different problems
   <Card title="MCP" icon="robot" href="/mcp/overview">
     **AI agents.** Let Claude or ChatGPT operate Ringee on the user's behalf.
   </Card>
-  <Card title="AI Voice Agents" icon="robot" href="/voice-agents/overview">
-    **Autonomous calls.** Place server-originated conversations and read
-    structured results.
+  <Card title="CLI" icon="terminal" href="/cli/overview">
+    **Terminal and scripts.** The same operations from a shell or an agent
+    harness.
   </Card>
 </CardGroup>
 
 A typical CRM integration uses **both** the Public API (to sync data and log activity) and either **click-to-call** or the **Dialer SDK** (to actually place calls from the CRM UI).
 
 <Note>
-  Every inbound, click-to-call and AI Voice Agent request uses the Custom
-  Integration `cik_live_…` key. AI Voice Agent endpoints also accept that same
-  key as a Bearer credential.
+  Every Public API request uses the Custom Integration `cik_live_…` key. The
+  `/api/v1` routes also accept it as a Bearer credential. The MCP server and the
+  CLI use personal API keys instead. See [Build on Ringee](/build-on-ringee).
 </Note>
 
 ## Base URL
@@ -147,11 +168,12 @@ All endpoints in this section are relative to that base URL and live under the g
 
 ## Limits and expectations
 
+- Each integration can send 600 requests per 60 seconds. Above that, Ringee answers `429` with a `Retry-After` header.
 - Ringee considers an outbound delivery failed if your endpoint does not respond within **15 seconds** or returns a non-2xx status.
 - Failed deliveries are retried up to **10 times** with exponential backoff, capped at **5 minutes** between attempts.
 - Outbound deliveries are independent and can arrive out of order. Use
   `eventId` for idempotency and `data.callId` for call-level correlation.
-- Event payloads can gain optional fields over time. Ignore unknown keys and validate the fields your integration actually needs.
+- Event payloads and API responses can gain optional fields over time. Ignore unknown keys and validate the fields your integration actually needs.
 - Ringee currently emits **terminal** call events only. There are no `call.started`, `call.ringing` or `call.answered` events — do not build a real-time incoming-call screen on top of this API.
 
 ## Next steps

@@ -1,14 +1,28 @@
 ---
 title: AI Voice Agents over MCP
 sidebarTitle: MCP
-description: "List agents, start a real call and read its result from any MCP client"
+description: "List agents, start or cancel a real call, read its result and set up lead qualification from any MCP client"
 ---
 
-The Ringee MCP server exposes three focused AI Voice Agent tools. Agent creation and configuration remain in the dashboard; the [Public API](/voice-agents/api-reference), MCP and CLI expose the execution flow.
+The Ringee MCP server exposes the whole AI Voice Agent execution flow: find an agent, start a call, cancel it while it is queued and read its result. It can also create and tune Lead Qualification agents. Other agent types are created and configured in the dashboard.
+
+| Tool                              | Purpose                                             |
+| --------------------------------- | --------------------------------------------------- |
+| `list_ai_voice_agents`            | Agents, caller numbers and accepted variables       |
+| `search_ai_voice_agents`          | Agents with paging and a `type` filter              |
+| `get_ai_voice_agent`              | One agent's configuration summary and variables     |
+| `start_ai_voice_agent_call`       | Start one real, billed call                         |
+| `cancel_ai_voice_agent_call`      | Cancel a call that is still queued                  |
+| `get_ai_voice_agent_call`         | Read one call's result                              |
+| `list_ai_voice_agent_calls`       | Every call of one agent                             |
+| `list_qualification_templates`    | Templates for Lead Qualification agents             |
+| `create_lead_qualification_agent` | Create a Lead Qualification agent; admins only      |
+| `update_lead_qualification_agent` | Replace its qualification settings; admins only     |
+| `list_lead_qualifications`        | Structured qualification results with score filters |
 
 ## Requirements
 
-- Connect MCP to an organization workspace.
+- Connect MCP to a workspace with AI Voice Agents: an organization, or a personal workspace enrolled in the pilot.
 - Create and activate the agent first.
 - Keep the destination and caller-number ids in the active workspace.
 - Ask for human confirmation immediately before starting a real call.
@@ -77,10 +91,15 @@ Always resolve `agentId`, `fromNumberId` and required variable names from this t
 <ParamField body="metadata" type="object">
   Free-form values echoed in the result.
 </ParamField>
+<ParamField body="idempotencyKey" type="string">
+  1–255 characters: letters, digits and `. _ : @ / + = ~ -`. Reuse it when
+  retrying the same call. Scoped to your user and active workspace.
+</ParamField>
 
 ```json
 {
   "agentId": "<agentId>",
+  "idempotencyKey": "crm-contact-42-demo-call-1",
   "to": "+13055550123",
   "fromNumberId": "<numberId>",
   "variables": {
@@ -100,16 +119,33 @@ The tool returns immediately:
   "ok": true,
   "callId": "8ddf384a-9b9d-44dd-a120-23395b1f4c98",
   "status": "initiating",
+  "idempotent_replayed": false,
   "note": "The conversation runs asynchronously. Poll get_ai_voice_agent_call for the outcome."
 }
 ```
 
+`idempotent_replayed` is present when the request carried `idempotencyKey`. When the provider is at capacity, `status` is `queued`: nothing has been dialed yet, and the call becomes `initiating` when it is placed.
+
 <Warning>
-  This tool is non-idempotent. A repeated successful call starts another phone
-  call. MCP annotations identify it as write, non-idempotent and open-world, but
-  the assistant must still explain the target and wait for an explicit human
-  yes.
+  Without `idempotencyKey`, a repeated successful call starts another phone
+  call. With the same key, a repeat returns the original call instead. Reusing a
+  key for another agent or destination is refused. MCP annotations identify the
+  tool as write, non-idempotent and open-world, so the assistant must still
+  explain the target and wait for an explicit human yes.
 </Warning>
+
+## `cancel_ai_voice_agent_call`
+
+<span className="rg-badge rg-destructive">Destructive</span>
+
+<ParamField body="callId" type="string (uuid)" required>
+  The queued call to cancel.
+</ParamField>
+<ParamField body="confirm" type="true" required>
+  Must be `true`, after the human asked for the cancellation.
+</ParamField>
+
+Cancels a call that is still queued and has not been dialed. A call that is already dialing, cancelled or expired is refused with `code: call_not_cancellable`.
 
 ## `get_ai_voice_agent_call`
 
@@ -119,7 +155,13 @@ The tool returns immediately:
   The id returned by `start_ai_voice_agent_call`.
 </ParamField>
 
-Returns `call_id`, `status`, `outcome`, `summary`, `sentiment`, `extracted_data` and `metadata`. Analysis fields can remain empty briefly after the status becomes terminal.
+Returns `call_id`, `status`, `outcome`, `summary`, `sentiment`, `extracted_data` and `metadata`. Analysis fields can remain empty briefly after the status becomes terminal. A `queued`, `cancelled` or `expired` call has not dialed anything. Lead Qualification calls add `qualification` once it is complete.
+
+## Lead qualification tools
+
+`list_qualification_templates` returns each template with its complete configuration. `create_lead_qualification_agent` takes a `name`, an optional `templateId` and optional company details, and places no call. `update_lead_qualification_agent` replaces an agent's `qualificationConfig` and saves it as a new version; calls already placed keep theirs. Both writes require an organization admin.
+
+`list_lead_qualifications` reads results, filtered by `agentId`, `classification`, `status`, `minScore` and `maxScore`. A member who is not an admin sees only their own results. See [Lead qualification](/voice-agents/api-reference#lead-qualification) for how scoring works.
 
 ## Recommended flow
 
@@ -136,9 +178,9 @@ State the agent name and destination. Explain that this places a real, billed ca
 
 </Step>
 
-<Step title="Start once">
+<Step title="Start with a key">
 
-Call `start_ai_voice_agent_call` once. Preserve the returned `callId`.
+Call `start_ai_voice_agent_call` with a fresh `idempotencyKey`. Preserve the returned `callId`. If the call fails ambiguously, retry with the same key, never a new one.
 
 </Step>
 
@@ -153,7 +195,7 @@ Poll `get_ai_voice_agent_call` until the phone status is terminal and the requir
 
 <CardGroup cols={2}>
   <Card title="Complete MCP reference" icon="list" href="/mcp/tools">
-    All 37 Ringee MCP tools
+    Every Ringee MCP tool
   </Card>
   <Card title="MCP safety" icon="shield-check" href="/mcp/safety">
     Confirmation, destructive actions and credits

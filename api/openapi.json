@@ -3,7 +3,7 @@
   "info": {
     "title": "Ringee Public API",
     "version": "1.0.0",
-    "description": "The Ringee Public API. Sync contacts and companies, open a secure human dialer, list, start and inspect AI Voice Agent calls, and receive signed outbound events.\n\nAuthenticate server-to-server requests with the `cik_live_` secret key of an active Custom Integration. The key identifies the integration and workspace and must never reach a browser. AI Voice Agent routes require an organization-scoped integration. Verify Ringee outbound webhooks with the separate `whsec_` signing secret.",
+    "description": "The Ringee Public API. Read and write contacts, calls, callbacks, meetings, campaigns and Do Not Call entries, open a secure human dialer, run AI Voice Agents, and receive signed outbound events.\n\nAuthenticate server-to-server requests with the `cik_live_` secret key of an active Custom Integration. The key identifies the integration and its workspace and must never reach a browser. Every `/api/v1` route accepts it in `X-Ringee-Api-Key` or as a Bearer token. Verify Ringee outbound webhooks with the separate `whsec_` signing secret.",
     "contact": {
       "name": "Ringee",
       "url": "https://ringee.io"
@@ -16,7 +16,7 @@
     },
     {
       "url": "{backendUrl}",
-      "description": "Self-hosted \u2014 your BACKEND_URL",
+      "description": "Self-hosted — your BACKEND_URL",
       "variables": {
         "backendUrl": {
           "default": "https://ringee.example.com",
@@ -31,11 +31,2944 @@
     }
   ],
   "paths": {
+    "/api/v1/capabilities": {
+      "get": {
+        "operationId": "getCapabilities",
+        "summary": "Get capabilities",
+        "description": "What this deployment's Public API supports. Check a capability before relying on it: a deployment without this route answers `404`, which means none of them are available.",
+        "tags": ["Workspace"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capabilities"
+                },
+                "example": {
+                  "apiVersion": 1,
+                  "capabilities": {
+                    "leadQualification": true,
+                    "agentDetail": true,
+                    "contacts": true,
+                    "calls": true,
+                    "idempotentCalls": true,
+                    "queuedCalls": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/dispositions": {
+      "get": {
+        "operationId": "listDispositions",
+        "summary": "List dispositions",
+        "description": "The workspace's active dispositions, each with the standard outcome it maps to.",
+        "tags": ["Workspace"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispositionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "whoAmI",
+        "summary": "Who am I",
+        "description": "The integration and workspace the API key belongs to.",
+        "tags": ["Workspace"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationIdentity"
+                },
+                "example": {
+                  "actor": {
+                    "kind": "integration",
+                    "integrationId": "5b1f0c3e-2a7d-4c1e-9f0a-1d2e3f4a5b6c"
+                  },
+                  "workspace": {
+                    "type": "organization",
+                    "id": "0f8e2d1c-…"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/tags": {
+      "get": {
+        "operationId": "listTags",
+        "summary": "List tags",
+        "description": "The workspace's tags. Use their ids in `tagIds` when you create or update a contact.",
+        "tags": ["Workspace"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/contacts": {
+      "get": {
+        "operationId": "searchContacts",
+        "summary": "Search contacts",
+        "description": "Search the workspace's contacts by name, phone number, email or company. Omit `query`, or send `*`, to list every contact.",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text to match against name, phone number, email or company."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Results per page, up to 100."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createContact",
+        "summary": "Create a contact",
+        "description": "Create a contact. A phone number that already belongs to a contact in the workspace is refused with `400 Contact already exists`. To create or update by phone number in one call, use `PUT /api/v1/contacts`.",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The contact was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contact"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContactRequest"
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "upsertContact",
+        "summary": "Create or update a contact",
+        "description": "Create the contact for a phone number, or update the one that has it. The phone number is the key, so the request is safe to retry. On an existing contact, only the fields you send are written, and `note` is saved only when the contact is created.",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An existing contact was updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpsertedContact"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The contact was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpsertedContact"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertContactRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/{contactId}": {
+      "get": {
+        "operationId": "getContact",
+        "summary": "Get a contact",
+        "description": "Read one contact of the workspace.",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contact"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The contact's id."
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateContact",
+        "summary": "Update a contact",
+        "description": "Change the fields you send and leave the rest alone. A new phone number that another contact already has is refused with `400 Contact already exists`.",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contact"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The contact's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContactRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteContact",
+        "summary": "Delete a contact",
+        "description": "Soft-delete a contact. Because this is destructive, send the contact's stored phone number in `confirm_phone_number`; the id alone is not enough. Call history is kept.",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedContact"
+                },
+                "example": {
+                  "deleted": true,
+                  "id": "8c1d…"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The contact's id."
+          },
+          {
+            "name": "confirm_phone_number",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\+[1-9]\\d{1,14}$",
+              "examples": ["+14155550123"]
+            },
+            "description": "The contact's stored E.164 phone number, exactly. URL-encode the `+` as `%2B`.",
+            "required": true
+          }
+        ]
+      }
+    },
+    "/api/v1/contacts/{contactId}/notes": {
+      "post": {
+        "operationId": "addContactNote",
+        "summary": "Add a note",
+        "description": "Append a note to a contact. Every successful request adds a note, so do not retry blindly. Ringee emits `note.created`.",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The note was added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactNote"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The contact's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddContactNoteRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact-lists": {
+      "get": {
+        "operationId": "listContactLists",
+        "summary": "List contact lists",
+        "description": "The workspace's contact lists.",
+        "tags": ["Contact lists"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactListPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text to match against the list name."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "Results per page, up to 50."
+          }
+        ]
+      }
+    },
+    "/api/v1/contact-lists/{listId}": {
+      "get": {
+        "operationId": "getContactList",
+        "summary": "Get a contact list",
+        "description": "Read one contact list and its contact count.",
+        "tags": ["Contact lists"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactListSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "listId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The contact list's id."
+          }
+        ]
+      }
+    },
+    "/api/v1/contact-lists/{listId}/contacts": {
+      "get": {
+        "operationId": "listContactListEntries",
+        "summary": "List a list's contacts",
+        "description": "The contacts in a list, each with the latest result logged for it in the list.",
+        "tags": ["Contact lists"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactListEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "listId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The contact list's id."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text to match against the contact."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "Results per page, up to 50."
+          }
+        ]
+      }
+    },
+    "/api/v1/calls": {
+      "get": {
+        "operationId": "listCalls",
+        "summary": "List calls",
+        "description": "The workspace's call history, newest first. Each call carries its facts and outcome; read one call for its transcript, recording and analysis. Filters `outcome` and `status` accept several values, repeated (`status=completed&status=failed`) or comma-separated.",
+        "tags": ["Calls"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only this contact's calls."
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "meeting_booked",
+                  "sale",
+                  "interested",
+                  "follow_up",
+                  "callback_scheduled",
+                  "not_interested",
+                  "no_answer",
+                  "no_conversation",
+                  "voicemail",
+                  "wrong_number",
+                  "gatekeeper"
+                ]
+              }
+            },
+            "description": "Only calls with these outcomes."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "ringing",
+                  "answered",
+                  "recording",
+                  "completed",
+                  "failed"
+                ]
+              }
+            },
+            "description": "Only calls with these statuses."
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only calls created at or after this ISO-8601 time."
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only calls created at or before this ISO-8601 time."
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "A campaign UUID or `none`."
+            },
+            "description": "Only this campaign's calls, or `none` for calls outside any campaign."
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "An AI Voice Agent UUID, `any` or `none`."
+            },
+            "description": "Only this AI Voice Agent's calls, `any` for every AI Voice Agent call, or `none` for calls placed by people."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Results per page, up to 100."
+          }
+        ]
+      }
+    },
+    "/api/v1/calls/{callId}": {
+      "get": {
+        "operationId": "getCall",
+        "summary": "Get a call",
+        "description": "One call with its outcome, disposition, contact, recording, transcript, AI analysis, and the meetings, callbacks and campaign attempts that came from it. It is the same object outbound call events carry as `data.call`, without cost or provider ids.",
+        "tags": ["Calls"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The call's id."
+          }
+        ]
+      }
+    },
+    "/api/v1/calls/{callId}/recording": {
+      "get": {
+        "operationId": "getCallRecording",
+        "summary": "Download a call recording",
+        "description": "The call's recording as an MP3 file. Ringee decrypts it on the server. A call without a finished recording returns `404`, the same as a call from another workspace.",
+        "tags": ["Calls"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The recording.",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "The call has no finished recording, or it is not in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The call's id."
+          }
+        ]
+      }
+    },
+    "/api/v1/callbacks": {
+      "get": {
+        "operationId": "listCallbacks",
+        "summary": "List callbacks",
+        "description": "Scheduled callbacks, soonest first.",
+        "tags": ["Callbacks"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallbackPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "due",
+                "in_progress",
+                "completed",
+                "missed",
+                "cancelled"
+              ]
+            },
+            "description": "Only callbacks in this status."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "Results per page, up to 50."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createCallback",
+        "summary": "Create a callback",
+        "description": "Schedule a reminder to call a contact back. Ringee emits `callback.created`. Each successful request creates a callback, so do not retry blindly.",
+        "tags": ["Callbacks"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The callback was scheduled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCallbackRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/callbacks/{callbackId}/cancel": {
+      "patch": {
+        "operationId": "cancelCallback",
+        "summary": "Cancel a callback",
+        "description": "Cancel a callback and withdraw its pending reminders.",
+        "tags": ["Callbacks"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "An AI Voice Agent is placing this callback right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "callbackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The callback's id."
+          }
+        ]
+      }
+    },
+    "/api/v1/callbacks/{callbackId}/complete": {
+      "patch": {
+        "operationId": "completeCallback",
+        "summary": "Complete a callback",
+        "description": "Mark a callback as completed and clear its pending reminders.",
+        "tags": ["Callbacks"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "An AI Voice Agent is placing this callback right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "callbackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The callback's id."
+          }
+        ]
+      }
+    },
+    "/api/v1/callbacks/{callbackId}/reschedule": {
+      "patch": {
+        "operationId": "rescheduleCallback",
+        "summary": "Reschedule a callback",
+        "description": "Move a callback to a new time in the future.",
+        "tags": ["Callbacks"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "An AI Voice Agent is placing this callback right now, or the contact agreed to this time on a call. To change an agreed time, cancel the callback and schedule a new one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "callbackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The callback's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleCallbackRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meetings": {
+      "get": {
+        "operationId": "listMeetings",
+        "summary": "List meetings",
+        "description": "The workspace's meetings, with optional status, calendar and date filters.",
+        "tags": ["Meetings"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["scheduled", "completed", "cancelled", "rescheduled"]
+            },
+            "description": "Only meetings in this status."
+          },
+          {
+            "name": "calendar_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only meetings on this Ringee calendar."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text to match against the meeting."
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only meetings starting at or after this ISO-8601 time, with a UTC offset."
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only meetings starting at or before this ISO-8601 time, with a UTC offset."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "Results per page, up to 50."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "scheduleMeeting",
+        "summary": "Schedule a meeting",
+        "description": "Book a meeting with a contact on a Ringee calendar. With a connected Google or Microsoft calendar, Ringee also creates the calendar event. Ringee emits `meeting.created`.",
+        "tags": ["Meetings"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The meeting was booked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleMeetingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meetings/{meetingId}": {
+      "get": {
+        "operationId": "getMeeting",
+        "summary": "Get a meeting",
+        "description": "Read one meeting.",
+        "tags": ["Meetings"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "meetingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The meeting's id."
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateMeeting",
+        "summary": "Update a meeting",
+        "description": "Change a meeting's time, length, title, location or notes. Send only the fields to change.",
+        "tags": ["Meetings"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "meetingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeetingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meetings/{meetingId}/cancel": {
+      "patch": {
+        "operationId": "cancelMeeting",
+        "summary": "Cancel a meeting",
+        "description": "Cancel a meeting and withdraw its external calendar event when there is one. Send `{ \"confirm\": true }`.",
+        "tags": ["Meetings"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "meetingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelMeetingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns": {
+      "get": {
+        "operationId": "listCampaigns",
+        "summary": "List campaigns",
+        "description": "The organization's campaigns.",
+        "tags": ["Campaigns"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Campaigns exist only in organization workspaces. Adding leads also requires the integration's creator to be an organization admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": "Text to match against name and description."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["draft", "active", "paused", "completed"]
+            },
+            "description": "Only campaigns in this status."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "Results per page, up to 50."
+          }
+        ]
+      }
+    },
+    "/api/v1/campaigns/{campaignId}": {
+      "get": {
+        "operationId": "getCampaign",
+        "summary": "Get a campaign",
+        "description": "A campaign's configuration: dialer mode, attempts, retry delay, wrap-up time and working hours.",
+        "tags": ["Campaigns"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Campaigns exist only in organization workspaces. Adding leads also requires the integration's creator to be an organization admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "campaignId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The campaign's id."
+          }
+        ]
+      }
+    },
+    "/api/v1/campaigns/{campaignId}/analytics": {
+      "get": {
+        "operationId": "getCampaignAnalytics",
+        "summary": "Get campaign analytics",
+        "description": "Campaign performance: attempts, connections, conversions, rates, handle time, dispositions and leads by status, with optional per-member and hourly breakdowns.",
+        "tags": ["Campaigns"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Campaigns exist only in organization workspaces. Adding leads also requires the integration's creator to be an organization admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "campaignId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The campaign's id."
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Start of the window, ISO-8601."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "End of the window, ISO-8601."
+          },
+          {
+            "name": "include_agents",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "true"
+            },
+            "description": "Include per-member performance."
+          },
+          {
+            "name": "include_hourly",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false"
+            },
+            "description": "Include the hourly breakdown."
+          }
+        ]
+      }
+    },
+    "/api/v1/campaigns/{campaignId}/leads": {
+      "get": {
+        "operationId": "listCampaignLeads",
+        "summary": "List campaign leads",
+        "description": "A campaign's leads with their status, attempts and contact. The `called` and `dead` filters are aggregates: any attempt and still alive, and given up on.",
+        "tags": ["Campaigns"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignLeadPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Campaigns exist only in organization workspaces. Adding leads also requires the integration's creator to be an organization admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "campaignId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The campaign's id."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "queued",
+                "locked",
+                "dialing",
+                "in_call",
+                "wrap_up",
+                "dispositioned",
+                "scheduled",
+                "completed",
+                "exhausted",
+                "dnc",
+                "called",
+                "dead"
+              ]
+            },
+            "description": "Only leads in this status."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "Results per page, up to 50."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "addCampaignLeads",
+        "summary": "Add campaign leads",
+        "description": "Add up to 200 leads to a campaign. Ringee creates a contact for each lead, or reuses the contact with that phone number, and skips leads already in the campaign. Requires the integration's creator to be an organization admin.",
+        "tags": ["Campaigns"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The leads were processed. Check `invalidRows` and `errors`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Campaigns exist only in organization workspaces. Adding leads also requires the integration's creator to be an organization admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "campaignId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The campaign's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCampaignLeadsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dnc": {
+      "get": {
+        "operationId": "listDnc",
+        "summary": "List Do Not Call numbers",
+        "description": "The workspace's suppressed numbers, newest first.",
+        "tags": ["Do Not Call"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DncPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "description": "A phone-number fragment."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "Results per page, up to 50."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "addDnc",
+        "summary": "Add Do Not Call numbers",
+        "description": "Suppress up to 500 numbers. Every future dial to them is blocked for this workspace, from every surface. Adding a number that is already listed is not an error. Ringee emits `dnc.created`. Numbers can be released only from the dashboard, MCP or CLI.",
+        "tags": ["Do Not Call"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The numbers are suppressed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddDncResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDncRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dnc/check": {
+      "get": {
+        "operationId": "checkDnc",
+        "summary": "Check a number",
+        "description": "Whether one number is on the workspace's Do Not Call list.",
+        "tags": ["Do Not Call"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DncCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "phone_number",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\+[1-9]\\d{1,14}$",
+              "examples": ["+14155550123"]
+            },
+            "description": "The E.164 number to check. URL-encode the `+` as `%2B`.",
+            "required": true
+          }
+        ]
+      }
+    },
+    "/api/v1/ai-voice-agents": {
+      "get": {
+        "operationId": "listAiVoiceAgents",
+        "summary": "List AI Voice Agents",
+        "description": "Lists the configured agents available to the integration's organization, eligible caller numbers and the accepted variables for each agent type.",
+        "tags": ["AI Voice Agents"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["appointment_booking", "reminders_notifications"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agents, pagination, eligible caller numbers and variables.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceAgentListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination or agent type."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The workspace has no AI Voice Agents."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createQualificationAgent",
+        "summary": "Create a qualification agent",
+        "description": "Create a Lead Qualification agent from a template. It places no call and starts no automation. Requires the integration's creator to be an administrator of the workspace.",
+        "tags": ["Lead qualification"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The agent was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualificationAgent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQualificationAgentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-voice-agents/calls/{callId}": {
+      "get": {
+        "operationId": "getAiVoiceAgentCall",
+        "summary": "Read an AI Voice Agent call result",
+        "description": "Returns the normalized status, outcome and analysis for one call. Analysis fields can arrive shortly after the phone status becomes terminal.",
+        "tags": ["AI Voice Agents"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The normalized call result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceAgentCallResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The workspace has no AI Voice Agents."
+          },
+          "404": {
+            "description": "The call was not found in the integration's workspace."
+          }
+        }
+      }
+    },
+    "/api/v1/ai-voice-agents/calls/{callId}/cancel": {
+      "post": {
+        "operationId": "cancelAiVoiceAgentCall",
+        "summary": "Cancel a queued call",
+        "description": "Withdraw a call that is still waiting for provider capacity. A call that is already dialing, cancelled or expired cannot be cancelled: the response is `409` with `code: call_not_cancellable`.",
+        "tags": ["AI Voice Agents"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The call was cancelled before anything was dialed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelledCall"
+                },
+                "example": {
+                  "id": "6f2b…",
+                  "status": "cancelled"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The call is no longer queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "message": "Only a queued call can be cancelled.",
+                  "error": "Conflict",
+                  "code": "call_not_cancellable"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The AI Voice Agent call id returned by Start Call."
+          }
+        ]
+      }
+    },
+    "/api/v1/ai-voice-agents/phone-numbers": {
+      "get": {
+        "operationId": "listAiVoiceAgentPhoneNumbers",
+        "summary": "List eligible caller numbers",
+        "description": "Lists the Ringee numbers this organization may present on an AI Voice Agent call.",
+        "tags": ["AI Voice Agents"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eligible caller numbers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VoiceAgentCallerNumber"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The workspace has no AI Voice Agents."
+          }
+        }
+      }
+    },
+    "/api/v1/ai-voice-agents/{agentId}": {
+      "get": {
+        "operationId": "getAiVoiceAgent",
+        "summary": "Get an AI Voice Agent",
+        "description": "One agent's configuration summary, the number it calls from and the variables its type accepts.",
+        "tags": ["AI Voice Agents"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The agent's id."
+          }
+        ]
+      }
+    },
+    "/api/v1/ai-voice-agents/qualification/results": {
+      "get": {
+        "operationId": "listQualificationResults",
+        "summary": "List qualification results",
+        "description": "Structured qualification results with their contacts, newest first by default.",
+        "tags": ["Lead qualification"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualificationResultPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only this agent's results."
+          },
+          {
+            "name": "campaignId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only results from this campaign."
+          },
+          {
+            "name": "classification",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "Only this classification id."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["completed", "incomplete", "disqualified", "in_progress"]
+            },
+            "description": "Only results in this status."
+          },
+          {
+            "name": "minScore",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Lowest score to include."
+          },
+          {
+            "name": "maxScore",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Highest score to include."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only results at or after this time."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only results at or before this time."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["date", "score"],
+              "default": "date"
+            },
+            "description": "Sort order."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"],
+              "default": "desc"
+            },
+            "description": "Sort direction."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, from 1."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Results per page, up to 100."
+          }
+        ]
+      }
+    },
+    "/api/v1/ai-voice-agents/qualification/templates": {
+      "get": {
+        "operationId": "listQualificationTemplates",
+        "summary": "List qualification templates",
+        "description": "The templates a qualification agent can start from, each with its complete configuration.",
+        "tags": ["Lead qualification"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QualificationTemplate"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/ai-voice-agents/{agentId}/qualification": {
+      "patch": {
+        "operationId": "updateQualification",
+        "summary": "Update qualification settings",
+        "description": "Replace a qualification agent's questions, scoring, classifications and actions. Ringee validates the configuration and saves it as a new version; existing calls keep the version they used. Requires the integration's creator to be an administrator of the workspace.",
+        "tags": ["Lead qualification"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualificationAgent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The qualification agent's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQualificationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/integrations/custom/click-to-call": {
+      "post": {
+        "operationId": "createClickToCallSession",
+        "summary": "Open a dialer for a contact",
+        "description": "Exchange a contact for a short-lived, signed dialer URL. Your agent opens that URL and Ringee handles caller ID selection, credit checks and the WebRTC call.\n\nSend at least one of `contactExternalId` (linked to a contact that has a phone number) or `phoneNumber`.",
+        "tags": ["CRM to Ringee"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClickToCallRequest"
+              },
+              "examples": {
+                "byContact": {
+                  "summary": "By synced CRM contact",
+                  "value": {
+                    "contactExternalId": "ext_contact_42",
+                    "agentEmail": "rep@example.com"
+                  }
+                },
+                "byNumber": {
+                  "summary": "By raw phone number",
+                  "value": {
+                    "phoneNumber": "+14155550123",
+                    "agentEmail": "rep@example.com",
+                    "fromNumber": "+14155550100"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "A dialer session was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClickToCallResult"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Dialer session created",
+                    "value": {
+                      "contactId": "6b2f8f1e-6a2e-4f1c-9a3d-2d1b0c7e4a55",
+                      "agentUserId": "a91c4d77-1f0b-4a2e-8c3d-77b1e2f4a9c0",
+                      "toNumber": "+14155550123",
+                      "fromNumber": "+14155550100",
+                      "dialerUrl": "https://app.ringee.io/dashboard/dialer?session=eyJhbGciOi...&to=%2B14155550123&from=%2B14155550100",
+                      "sessionToken": "eyJhbGciOi...",
+                      "expiresAt": "2026-05-23T14:35:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither `contactExternalId` (linked to a contact) nor `phoneNumber` was provided.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid `X-Ringee-Api-Key`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`agentEmail` is missing on an organization workspace, no member matched the email, or no caller ID is available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/integrations/custom/webhook": {
       "post": {
         "operationId": "receiveInboundEvent",
         "summary": "Send an inbound event",
-        "description": "Upsert or archive a contact or company from your CRM.\n\nReturns **202 Accepted** for any authenticated request with a complete envelope. The real result is in the `status` field of the response body \u2014 always read it, and read `warnings` when it carries them.\n\nThe whole payload is validated before any record is written, so a `failed` event changed nothing.",
+        "description": "Upsert or archive a contact or company from your CRM.\n\nReturns **202 Accepted** for any authenticated request with a complete envelope. The real result is in the `status` field of the response body — always read it, and read `warnings` when it carries them.\n\nThe whole payload is validated before any record is written, so a `failed` event changed nothing.",
         "tags": ["CRM to Ringee"],
         "requestBody": {
           "required": true,
@@ -147,7 +3080,7 @@
                     }
                   },
                   "skipped": {
-                    "summary": "Duplicate eventId \u2014 already received",
+                    "summary": "Duplicate eventId — already received",
                     "value": {
                       "status": "skipped",
                       "eventId": "crm_9f1c2a7e",
@@ -199,195 +3132,31 @@
         }
       }
     },
-    "/api/integrations/custom/click-to-call": {
-      "post": {
-        "operationId": "createClickToCallSession",
-        "summary": "Open a dialer for a contact",
-        "description": "Exchange a contact for a short-lived, signed dialer URL. Your agent opens that URL and Ringee handles caller ID selection, credit checks and the WebRTC call.\n\nSend at least one of `contactExternalId` (linked to a contact that has a phone number) or `phoneNumber`.",
-        "tags": ["CRM to Ringee"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ClickToCallRequest"
-              },
-              "examples": {
-                "byContact": {
-                  "summary": "By synced CRM contact",
-                  "value": {
-                    "contactExternalId": "ext_contact_42",
-                    "agentEmail": "rep@example.com"
-                  }
-                },
-                "byNumber": {
-                  "summary": "By raw phone number",
-                  "value": {
-                    "phoneNumber": "+14155550123",
-                    "agentEmail": "rep@example.com",
-                    "fromNumber": "+14155550100"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "A dialer session was created.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClickToCallResult"
-                },
-                "examples": {
-                  "created": {
-                    "summary": "Dialer session created",
-                    "value": {
-                      "contactId": "6b2f8f1e-6a2e-4f1c-9a3d-2d1b0c7e4a55",
-                      "agentUserId": "a91c4d77-1f0b-4a2e-8c3d-77b1e2f4a9c0",
-                      "toNumber": "+14155550123",
-                      "fromNumber": "+14155550100",
-                      "dialerUrl": "https://app.ringee.io/dashboard/dialer?session=eyJhbGciOi...&to=%2B14155550123&from=%2B14155550100",
-                      "sessionToken": "eyJhbGciOi...",
-                      "expiresAt": "2026-05-23T14:35:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Neither `contactExternalId` (linked to a contact) nor `phoneNumber` was provided.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid `X-Ringee-Api-Key`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`agentEmail` is missing on an organization workspace, no member matched the email, or no caller ID is available.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/ai-voice-agents": {
-      "get": {
-        "operationId": "listAiVoiceAgents",
-        "summary": "List AI Voice Agents",
-        "description": "Lists the configured agents available to the integration's organization, eligible caller numbers and the accepted variables for each agent type.",
-        "tags": ["AI Voice Agents"],
-        "security": [{ "ApiKeyAuth": [] }, { "BearerApiKeyAuth": [] }],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": { "type": "integer", "minimum": 1, "default": 1 }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          },
-          {
-            "name": "type",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": ["appointment_booking", "reminders_notifications"]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Agents, pagination, eligible caller numbers and variables.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceAgentListResponse"
-                }
-              }
-            }
-          },
-          "400": { "description": "Invalid pagination or agent type." },
-          "401": {
-            "description": "Missing, invalid or disabled Custom Integration API key."
-          },
-          "403": {
-            "description": "The integration is not organization-scoped."
-          }
-        }
-      }
-    },
-    "/api/v1/ai-voice-agents/phone-numbers": {
-      "get": {
-        "operationId": "listAiVoiceAgentPhoneNumbers",
-        "summary": "List eligible caller numbers",
-        "description": "Lists the Ringee numbers this organization may present on an AI Voice Agent call.",
-        "tags": ["AI Voice Agents"],
-        "security": [{ "ApiKeyAuth": [] }, { "BearerApiKeyAuth": [] }],
-        "responses": {
-          "200": {
-            "description": "Eligible caller numbers.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/VoiceAgentCallerNumber"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid or disabled Custom Integration API key."
-          },
-          "403": {
-            "description": "The integration is not organization-scoped."
-          }
-        }
-      }
-    },
     "/api/v1/ai-voice-agents/{agentId}/calls": {
       "parameters": [
         {
           "name": "agentId",
           "in": "path",
           "required": true,
-          "schema": { "type": "string", "format": "uuid" }
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
         }
       ],
       "post": {
         "operationId": "startAiVoiceAgentCall",
         "summary": "Start an AI Voice Agent call",
-        "description": "Starts one real, potentially billed call. This operation is non-idempotent; do not automatically retry an ambiguous response.",
+        "description": "Start one real, billed call. Send an `Idempotency-Key` from any client that can retry: the first request places the call, and a repeat with the same key returns that call without dialing again. Without the header, every request places a new call, so never retry an ambiguous response without a key.\n\nWhen the provider is at capacity, Ringee accepts the call with `202` and status `queued`: nothing has been dialed yet. Poll the call result, or cancel it while it is queued.",
         "tags": ["AI Voice Agents"],
-        "security": [{ "ApiKeyAuth": [] }, { "BearerApiKeyAuth": [] }],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -399,40 +3168,165 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "A replay: the key was already used for this agent and destination. The body is the original call, and the `Idempotent-Replayed: true` header is set.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["true"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartVoiceAgentCallResponse"
+                },
+                "example": {
+                  "id": "6f2b…",
+                  "status": "completed",
+                  "idempotent_replayed": true
+                }
+              }
+            }
+          },
           "201": {
             "description": "The call was created and dialing started.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StartVoiceAgentCallResponse"
+                },
+                "example": {
+                  "id": "6f2b…",
+                  "status": "initiating"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The call is queued until provider capacity frees up. Nothing has been dialed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartVoiceAgentCallResponse"
+                },
+                "example": {
+                  "id": "6f2b…",
+                  "status": "queued",
+                  "queued_at": "2026-12-15T14:30:00.000Z",
+                  "expires_at": "2026-12-15T14:45:00.000Z"
                 }
               }
             }
           },
           "400": {
-            "description": "The agent is not ready, input is invalid, no caller number is usable or the provider rejected the call."
+            "description": "The agent is not ready, the input is invalid, no caller number is usable, the provider rejected the call or `Idempotency-Key` is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, invalid or disabled Custom Integration API key."
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The integration is not organization-scoped, calling is disabled, the destination is on DNC or credits are unavailable."
+            "description": "The workspace has no AI Voice Agents, calling is disabled, the destination is on Do Not Call or credits are unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
-            "description": "The agent or caller number was not found in the integration's organization."
+            "description": "The agent or caller number was not found in the integration's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key's first attempt stopped before dialing: `code` is `idempotency_key_failed`, `idempotency_key_cancelled` or `idempotency_key_expired`. Retrying with the same key returns the same refusal; send a new key to place a fresh call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "message": "The first attempt with this Idempotency-Key failed before dialing.",
+                  "error": "Conflict",
+                  "code": "idempotency_key_failed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The key was already used for a different agent or destination.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Dispatch capacity is exhausted. The body can include `retryAfterMs`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9._:@/+=~-]+$"
+            },
+            "description": "One key per intended call, generated and stored before the first attempt. Reuse it only to retry that call. Scoped to the integration."
+          }
+        ]
       },
       "get": {
         "operationId": "listAiVoiceAgentCalls",
         "summary": "List calls for an AI Voice Agent",
         "tags": ["AI Voice Agents"],
-        "security": [{ "ApiKeyAuth": [] }, { "BearerApiKeyAuth": [] }],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerApiKeyAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "page",
             "in": "query",
-            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
           },
           {
             "name": "limit",
@@ -456,53 +3350,17 @@
               }
             }
           },
-          "400": { "description": "Invalid pagination." },
-          "401": {
-            "description": "Missing, invalid or disabled Custom Integration API key."
-          },
-          "403": {
-            "description": "The integration is not organization-scoped."
-          },
-          "404": {
-            "description": "The agent was not found in the integration's organization."
-          }
-        }
-      }
-    },
-    "/api/v1/ai-voice-agents/calls/{callId}": {
-      "get": {
-        "operationId": "getAiVoiceAgentCall",
-        "summary": "Read an AI Voice Agent call result",
-        "description": "Returns the normalized status, outcome and analysis for one call. Analysis fields can arrive shortly after the phone status becomes terminal.",
-        "tags": ["AI Voice Agents"],
-        "security": [{ "ApiKeyAuth": [] }, { "BearerApiKeyAuth": [] }],
-        "parameters": [
-          {
-            "name": "callId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string", "format": "uuid" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The normalized call result.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceAgentCallResult"
-                }
-              }
-            }
+          "400": {
+            "description": "Invalid pagination."
           },
           "401": {
-            "description": "Missing, invalid or disabled Custom Integration API key."
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The integration is not organization-scoped."
+            "description": "The workspace has no AI Voice Agents."
           },
           "404": {
-            "description": "The call was not found in the integration's organization."
+            "description": "The agent was not found in the integration's workspace."
           }
         }
       }
@@ -545,7 +3403,10 @@
                         "email": "ada@babbage.example.com",
                         "fullName": "Ada Lovelace"
                       },
-                      "agent": { "id": "va_…", "name": "Sofia" },
+                      "agent": {
+                        "id": "va_…",
+                        "name": "Sofia"
+                      },
                       "call": {
                         "callId": "f3b1…",
                         "fromNumber": "+14155550100",
@@ -592,7 +3453,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "cik_live_…",
-        "description": "The same Custom Integration `cik_live_` API key, sent as a Bearer credential. Supported by AI Voice Agent routes."
+        "description": "The same Custom Integration `cik_live_` API key, sent as a Bearer credential. Accepted by every `/api/v1` route. Inbound events and click-to-call accept only `X-Ringee-Api-Key`."
       },
       "WebhookSignature": {
         "type": "apiKey",
@@ -704,7 +3565,7 @@
               },
               "ownerEmail": {
                 "type": "string",
-                "description": "Owner email \u2014 resolves to a Ringee user when the integration is organization-scoped.",
+                "description": "Owner email — resolves to a Ringee user when the integration is organization-scoped.",
                 "examples": ["rep@example.com"],
                 "example": "rep@example.com"
               },
@@ -771,7 +3632,7 @@
               },
               "domain": {
                 "type": "string",
-                "description": "Primary web domain \u2014 used as a secondary dedup signal.",
+                "description": "Primary web domain — used as a secondary dedup signal.",
                 "examples": ["babbage.example.com"],
                 "example": "babbage.example.com"
               },
@@ -816,7 +3677,7 @@
       "ContactDeleted": {
         "type": "object",
         "title": "contact.deleted",
-        "description": "Archives the integration's link to the contact. Ringee never deletes the underlying contact \u2014 call history, notes, callbacks and meetings are preserved.",
+        "description": "Archives the integration's link to the contact. Ringee never deletes the underlying contact — call history, notes, callbacks and meetings are preserved.",
         "required": ["event", "eventId", "occurredAt", "data"],
         "properties": {
           "event": {
@@ -892,7 +3753,7 @@
           "status": {
             "type": "string",
             "enum": ["processed", "skipped", "failed"],
-            "description": "`processed` \u2014 applied. `skipped` \u2014 duplicate `eventId`, already applied earlier; treat as success. `failed` \u2014 accepted but could not be applied; fix and resend with a **new** `eventId`."
+            "description": "`processed` — applied. `skipped` — duplicate `eventId`, already applied earlier; treat as success. `failed` — accepted but could not be applied; fix and resend with a **new** `eventId`."
           },
           "eventId": {
             "type": "string",
@@ -904,7 +3765,9 @@
           },
           "warnings": {
             "type": "array",
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "description": "Non-fatal remarks about a payload that was applied anyway: an unknown or mistyped field that was ignored, a phone number read with an assumed country, an `ownerEmail` matching nobody in the workspace. Absent when there is nothing to report."
           }
         }
@@ -942,7 +3805,7 @@
           },
           "ownerExternalId": {
             "type": "string",
-            "description": "Accepted but not yet wired to a resolution strategy. Sending it without `agentEmail` returns 422 \u2014 use `agentEmail`."
+            "description": "Accepted but not yet wired to a resolution strategy. Sending it without `agentEmail` returns 422 — use `agentEmail`."
           }
         }
       },
@@ -993,7 +3856,7 @@
           },
           "sessionToken": {
             "type": "string",
-            "description": "The signed session, already embedded in `dialerUrl`. Do not expose this field separately, persist it, or write it to logs \u2014 it authorizes a call on the agent's behalf."
+            "description": "The signed session, already embedded in `dialerUrl`. Do not expose this field separately, persist it, or write it to logs — it authorizes a call on the agent's behalf."
           },
           "expiresAt": {
             "type": "string",
@@ -1008,9 +3871,18 @@
         "type": "object",
         "required": ["key", "label", "required", "description"],
         "properties": {
-          "key": { "type": "string", "example": "first_name" },
-          "label": { "type": "string", "example": "First name" },
-          "required": { "type": "boolean", "example": true },
+          "key": {
+            "type": "string",
+            "example": "first_name"
+          },
+          "label": {
+            "type": "string",
+            "example": "First name"
+          },
+          "required": {
+            "type": "boolean",
+            "example": true
+          },
           "description": {
             "type": "string",
             "example": "The first name of the person being called."
@@ -1021,10 +3893,22 @@
         "type": "object",
         "required": ["id", "phoneNumber", "isoCountry", "kind"],
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "phoneNumber": { "type": "string", "example": "+13055550100" },
-          "isoCountry": { "type": "string", "example": "US" },
-          "kind": { "type": "string", "example": "purchased" }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "example": "+13055550100"
+          },
+          "isoCountry": {
+            "type": "string",
+            "example": "US"
+          },
+          "kind": {
+            "type": "string",
+            "example": "purchased"
+          }
         }
       },
       "VoiceAgentSummary": {
@@ -1042,8 +3926,14 @@
           "updatedAt"
         ],
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "name": { "type": "string", "example": "Maya" },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Maya"
+          },
           "type": {
             "type": "string",
             "enum": ["appointment_booking", "reminders_notifications"]
@@ -1052,8 +3942,15 @@
             "type": "string",
             "enum": ["draft", "active", "disabled", "error"]
           },
-          "voice": { "type": ["string", "null"], "example": "Carolina" },
-          "callCount": { "type": "integer", "minimum": 0, "example": 14 },
+          "voice": {
+            "type": ["string", "null"],
+            "example": "Carolina"
+          },
+          "callCount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 14
+          },
           "callerNumberId": {
             "type": ["string", "null"],
             "format": "uuid"
@@ -1062,8 +3959,14 @@
             "type": ["string", "null"],
             "example": "+13055550100"
           },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "VoiceAgentListResponse": {
@@ -1079,11 +3982,23 @@
         "properties": {
           "data": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/VoiceAgentSummary" }
+            "items": {
+              "$ref": "#/components/schemas/VoiceAgentSummary"
+            }
           },
-          "total": { "type": "integer", "minimum": 0 },
-          "page": { "type": "integer", "minimum": 1 },
-          "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
           "callerNumbers": {
             "type": "array",
             "items": {
@@ -1094,7 +4009,9 @@
             "type": "object",
             "additionalProperties": {
               "type": "array",
-              "items": { "$ref": "#/components/schemas/VoiceAgentVariable" }
+              "items": {
+                "$ref": "#/components/schemas/VoiceAgentVariable"
+              }
             }
           }
         }
@@ -1108,10 +4025,15 @@
             "maxLength": 32,
             "example": "+13055550123"
           },
-          "from_number_id": { "type": "string", "format": "uuid" },
+          "from_number_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "variables": {
             "type": "object",
-            "additionalProperties": { "type": "string" },
+            "additionalProperties": {
+              "type": "string"
+            },
             "example": {
               "first_name": "Carlos",
               "reason": "Product demo"
@@ -1120,7 +4042,9 @@
           "metadata": {
             "type": "object",
             "additionalProperties": true,
-            "example": { "external_id": "crm-contact-42" }
+            "example": {
+              "external_id": "crm-contact-42"
+            }
           }
         }
       },
@@ -1135,7 +4059,22 @@
           },
           "status": {
             "type": "string",
-            "enum": ["created", "initiating"]
+            "enum": ["created", "initiating", "queued"],
+            "description": "`queued` means the call is waiting for provider capacity and nothing has been dialed yet. A replay returns the original call's current status."
+          },
+          "idempotent_replayed": {
+            "type": "boolean",
+            "description": "Sent when the request carried `Idempotency-Key`. `true` when this response returns an earlier call instead of starting a new one."
+          },
+          "queued_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the call entered the queue. Present on queued calls."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a queued call expires if it has not been dialed. Present on queued calls."
           }
         }
       },
@@ -1167,7 +4106,10 @@
               "no_answer",
               "busy",
               "voicemail",
-              "failed"
+              "failed",
+              "queued",
+              "cancelled",
+              "expired"
             ]
           },
           "outcome": {
@@ -1185,8 +4127,12 @@
               null
             ]
           },
-          "summary": { "type": ["string", "null"] },
-          "sentiment": { "type": ["string", "null"] },
+          "summary": {
+            "type": ["string", "null"]
+          },
+          "sentiment": {
+            "type": ["string", "null"]
+          },
           "extracted_data": {
             "type": "object",
             "additionalProperties": true
@@ -1194,6 +4140,28 @@
           "metadata": {
             "type": "object",
             "additionalProperties": true
+          },
+          "queued_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the call entered the queue. Present on calls that waited for capacity."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a queued call expires if it has not been dialed."
+          },
+          "qualification": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/QualificationResult"
+              }
+            ],
+            "description": "The structured qualification, for Lead Qualification agents once it is complete."
+          },
+          "qualification_configuration_version": {
+            "type": "integer",
+            "description": "The qualification configuration version the call used."
           }
         }
       },
@@ -1203,11 +4171,23 @@
         "properties": {
           "data": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/VoiceAgentCallResult" }
+            "items": {
+              "$ref": "#/components/schemas/VoiceAgentCallResult"
+            }
           },
-          "total": { "type": "integer", "minimum": 0 },
-          "page": { "type": "integer", "minimum": 1 },
-          "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
         }
       },
       "OutboundWebhookEvent": {
@@ -1290,13 +4270,17 @@
         "description": "The Ringee user the event belongs to. Omitted only when the user can no longer be resolved.",
         "required": ["id"],
         "properties": {
-          "id": { "type": "string" },
+          "id": {
+            "type": "string"
+          },
           "email": {
             "type": "string",
             "format": "email",
             "description": "Primary email address when available."
           },
-          "fullName": { "type": "string" }
+          "fullName": {
+            "type": "string"
+          }
         }
       },
       "OutboundAgentReference": {
@@ -1304,8 +4288,12 @@
         "description": "AI Voice Agent that produced the event. Absent for human-operated calls.",
         "required": ["id", "name"],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" }
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
         }
       },
       "OutboundCallDetail": {
@@ -1313,43 +4301,2655 @@
         "description": "Telephony detail included in `call.outcome.updated` when the call row can still be resolved.",
         "required": ["callId", "fromNumber", "toNumber", "status", "direction"],
         "properties": {
-          "callId": { "type": "string" },
-          "fromNumber": { "type": "string" },
-          "toNumber": { "type": "string" },
-          "status": { "type": "string" },
+          "callId": {
+            "type": "string"
+          },
+          "fromNumber": {
+            "type": "string"
+          },
+          "toNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
           "direction": {
             "type": "string",
             "description": "Normally `inbound` or `outbound`; legacy rows can use `incoming` or `outgoing`."
           },
-          "startedAt": { "type": "string", "format": "date-time" },
-          "answeredAt": { "type": "string", "format": "date-time" },
-          "endedAt": { "type": "string", "format": "date-time" },
-          "durationSeconds": { "type": "number", "minimum": 0 }
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0
+          }
         }
       },
       "Error": {
         "type": "object",
+        "required": ["statusCode", "message"],
         "properties": {
           "statusCode": {
             "type": "integer",
-            "examples": [400],
-            "example": 400
+            "examples": [404]
           },
           "message": {
-            "type": "string",
-            "description": "What went wrong.",
-            "examples": [
-              "Must provide either contactExternalId (linked to a contact) or phoneNumber"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             ],
-            "example": "Must provide either contactExternalId (linked to a contact) or phoneNumber"
+            "description": "What went wrong. Validation errors can list several messages.",
+            "examples": ["Contact not found"]
           },
           "error": {
             "type": "string",
-            "examples": ["Bad Request"],
-            "example": "Bad Request"
+            "examples": ["Not Found"]
+          },
+          "code": {
+            "type": "string",
+            "description": "A machine-readable reason, sent by the operations that document one, such as `call_not_cancellable` or `idempotency_key_failed`."
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["statusCode", "message", "error", "fields"],
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "examples": [400]
+          },
+          "message": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every problem found, in one response."
+          },
+          "error": {
+            "type": "string",
+            "examples": ["Bad Request"]
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The message for each invalid field, keyed by its path, such as `leads.0.phone`."
+          }
+        }
+      },
+      "Capabilities": {
+        "type": "object",
+        "required": ["apiVersion", "capabilities"],
+        "properties": {
+          "apiVersion": {
+            "type": "integer",
+            "examples": [1],
+            "description": "Increases only when a capability changes in a way an installed client must know about."
+          },
+          "capabilities": {
+            "type": "object",
+            "description": "What this deployment supports. A missing key means `false`. New keys can appear at any time.",
+            "properties": {
+              "leadQualification": {
+                "type": "boolean",
+                "description": "Lead qualification agents, configuration versions and structured results."
+              },
+              "agentDetail": {
+                "type": "boolean",
+                "description": "`GET /api/v1/ai-voice-agents/{agentId}`."
+              },
+              "contacts": {
+                "type": "boolean",
+                "description": "The `/api/v1/contacts` routes."
+              },
+              "calls": {
+                "type": "boolean",
+                "description": "The `/api/v1/calls` routes, including the recording."
+              },
+              "idempotentCalls": {
+                "type": "boolean",
+                "description": "Start Call honors `Idempotency-Key`."
+              },
+              "queuedCalls": {
+                "type": "boolean",
+                "description": "Start Call can answer `202` with status `queued`, and queued calls can be cancelled."
+              }
+            },
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "IntegrationIdentity": {
+        "type": "object",
+        "required": ["actor", "workspace"],
+        "properties": {
+          "actor": {
+            "type": "object",
+            "required": ["kind", "integrationId"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["integration"]
+              },
+              "integrationId": {
+                "type": "string",
+                "description": "The Custom Integration that owns the key."
+              }
+            }
+          },
+          "workspace": {
+            "type": "object",
+            "required": ["type", "id"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["personal", "organization"]
+              },
+              "id": {
+                "type": "string",
+                "description": "The organization id, or `personal` for a personal workspace."
+              }
+            }
+          }
+        }
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "firstName": {
+            "type": ["string", "null"]
+          },
+          "lastName": {
+            "type": ["string", "null"]
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "E.164 phone number. Unique among the workspace's contacts."
+          },
+          "email": {
+            "type": ["string", "null"]
+          },
+          "company": {
+            "type": ["string", "null"],
+            "description": "Company name. Send it as `organization` when you create or update a contact."
+          },
+          "jobTitle": {
+            "type": ["string", "null"]
+          },
+          "state": {
+            "type": ["string", "null"],
+            "description": "State or region."
+          },
+          "website": {
+            "type": ["string", "null"],
+            "description": "Company website."
+          },
+          "revenue": {
+            "type": ["string", "null"]
+          },
+          "companySize": {
+            "type": ["string", "null"]
+          },
+          "source": {
+            "type": ["string", "null"],
+            "description": "Where the contact came from. Contacts created through the Public API default to the integration's attribution."
+          },
+          "lastCallAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the contact was last called."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "firstName",
+          "lastName",
+          "phoneNumber",
+          "email",
+          "company",
+          "jobTitle",
+          "state",
+          "website",
+          "revenue",
+          "companySize",
+          "source",
+          "lastCallAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": true
+      },
+      "UpsertedContact": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Contact"
+          },
+          {
+            "type": "object",
+            "required": ["created"],
+            "properties": {
+              "created": {
+                "type": "boolean",
+                "description": "`true` when this request created the contact, `false` when it updated an existing one."
+              }
+            }
+          }
+        ]
+      },
+      "ContactPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": ["data", "total", "page", "limit", "totalPages"],
+        "additionalProperties": true
+      },
+      "DeletedContact": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["deleted", "id"],
+        "additionalProperties": true
+      },
+      "ContactNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["id", "contactId", "content", "createdAt"],
+        "additionalProperties": true
+      },
+      "CreateContactRequest": {
+        "type": "object",
+        "required": ["phoneNumber"],
+        "properties": {
+          "phoneNumber": {
+            "type": "string",
+            "pattern": "^\\+[1-9]\\d{1,14}$",
+            "examples": ["+14155550123"],
+            "maxLength": 20,
+            "description": "E.164 phone number."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Display name."
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "organization": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company name, returned as `company`."
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "State or region."
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "revenue": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company revenue or range."
+          },
+          "companySize": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company size or range."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Where the contact came from. Defaults to the integration's attribution on a new contact."
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Workspace tag ids. Replaces the contact's tags. Every id must belong to the workspace."
+          },
+          "note": {
+            "type": "string",
+            "description": "A first note, saved when the contact is created."
+          }
+        }
+      },
+      "UpsertContactRequest": {
+        "type": "object",
+        "required": ["phoneNumber"],
+        "description": "The phone number is the key. On an existing contact, only the fields you send are written: blank, `null` and absent values keep what is stored.",
+        "properties": {
+          "phoneNumber": {
+            "type": "string",
+            "pattern": "^\\+[1-9]\\d{1,14}$",
+            "examples": ["+14155550123"],
+            "maxLength": 20,
+            "description": "E.164 phone number."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Display name."
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "organization": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company name, returned as `company`."
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "State or region."
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "revenue": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company revenue or range."
+          },
+          "companySize": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company size or range."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Where the contact came from. Defaults to the integration's attribution on a new contact."
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Workspace tag ids. Replaces the contact's tags. Every id must belong to the workspace."
+          },
+          "note": {
+            "type": "string",
+            "description": "A first note, saved only when the contact is created, so a retry never adds it twice."
+          }
+        }
+      },
+      "UpdateContactRequest": {
+        "type": "object",
+        "description": "Every field is optional. A field you leave out keeps its value.",
+        "properties": {
+          "phoneNumber": {
+            "type": "string",
+            "pattern": "^\\+[1-9]\\d{1,14}$",
+            "examples": ["+14155550123"],
+            "maxLength": 20,
+            "description": "A new E.164 number. Refused when another contact in the workspace has it."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Display name."
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "organization": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company name, returned as `company`."
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "State or region."
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "revenue": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company revenue or range."
+          },
+          "companySize": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Company size or range."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Where the contact came from. Defaults to the integration's attribution on a new contact."
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Workspace tag ids. Replaces the contact's tags. Every id must belong to the workspace."
+          }
+        }
+      },
+      "AddContactNoteRequest": {
+        "type": "object",
+        "required": ["content"],
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Note text. Must contain a non-whitespace character."
+          }
+        }
+      },
+      "CallSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["inbound", "outbound"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ringing",
+              "answered",
+              "recording",
+              "completed",
+              "failed"
+            ],
+            "description": "What the carrier reported. Distinct from `outcome`."
+          },
+          "source": {
+            "type": ["string", "null"]
+          },
+          "fromNumber": {
+            "type": "string"
+          },
+          "toNumber": {
+            "type": "string"
+          },
+          "contactId": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationSeconds": {
+            "type": ["number", "null"],
+            "description": "Talk time in seconds."
+          },
+          "outcome": {
+            "type": ["string", "null"],
+            "enum": [
+              "meeting_booked",
+              "sale",
+              "interested",
+              "follow_up",
+              "callback_scheduled",
+              "not_interested",
+              "no_answer",
+              "no_conversation",
+              "voicemail",
+              "wrong_number",
+              "gatekeeper",
+              null
+            ],
+            "description": "What a person or AI Voice Agent logged about the call."
+          },
+          "outcomeNote": {
+            "type": ["string", "null"],
+            "description": "The follow-up note logged with the outcome."
+          },
+          "dispositionName": {
+            "type": ["string", "null"],
+            "description": "The workspace disposition logged for the call, when one was used."
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "status",
+          "source",
+          "fromNumber",
+          "toNumber",
+          "contactId",
+          "startedAt",
+          "answeredAt",
+          "endedAt",
+          "createdAt",
+          "durationSeconds",
+          "outcome",
+          "outcomeNote",
+          "dispositionName"
+        ],
+        "additionalProperties": true
+      },
+      "CallPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallSummary"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": ["data", "total", "page", "limit", "totalPages"],
+        "additionalProperties": true
+      },
+      "CallDetail": {
+        "type": "object",
+        "properties": {
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromNumber": {
+            "type": "string"
+          },
+          "toNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ringing",
+              "answered",
+              "recording",
+              "completed",
+              "failed"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["inbound", "outbound"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "description": "Talk time in seconds."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "meeting_booked",
+              "sale",
+              "interested",
+              "follow_up",
+              "callback_scheduled",
+              "not_interested",
+              "no_answer",
+              "no_conversation",
+              "voicemail",
+              "wrong_number",
+              "gatekeeper"
+            ]
+          },
+          "outcomeNote": {
+            "type": "string"
+          },
+          "disposition": {
+            "type": "object",
+            "description": "`{ id, name }` of the workspace disposition logged for the call."
+          },
+          "contact": {
+            "type": "object",
+            "description": "`{ id, externalId?, phoneNumber, fullName?, email? }`"
+          },
+          "recording": {
+            "type": "object",
+            "description": "`{ recordingId, url, status, format, durationSec }`. Download the audio from `GET /api/v1/calls/{callId}/recording`."
+          },
+          "transcription": {
+            "type": "object",
+            "description": "`{ source, status, language, confidence, completedAt, text, segments[] }`. Each segment has `text`, `speaker`, `track`, `startMs` and `endMs`."
+          },
+          "voiceAgentCall": {
+            "type": "object",
+            "description": "For AI Voice Agent calls: `{ id, agent, status, outcome, summary, sentiment, extractedData, variables, metadata }`."
+          },
+          "meetings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "`{ id, title, scheduledAt, duration, location, status, notes }` for each meeting booked from the call."
+          },
+          "callbacks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "`{ id, scheduledAt, status, note }` for each callback scheduled from the call."
+          },
+          "campaignAttempts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "`{ id, attemptNumber, status, campaign, disposition, dispositionNote }` when the call was a campaign attempt."
+          }
+        },
+        "required": [
+          "callId",
+          "fromNumber",
+          "toNumber",
+          "status",
+          "direction",
+          "createdAt",
+          "meetings",
+          "callbacks",
+          "campaignAttempts"
+        ],
+        "additionalProperties": true,
+        "description": "The call as Ringee holds it: the same object outbound call events carry as `data.call`. Fields with no value yet are omitted. The transcript and recording are produced after the call ends."
+      },
+      "CallbackState": {
+        "type": "object",
+        "properties": {
+          "callbackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "due",
+              "in_progress",
+              "completed",
+              "missed",
+              "cancelled"
+            ]
+          }
+        },
+        "required": ["callbackId", "scheduledAt", "status"],
+        "additionalProperties": true
+      },
+      "CallbackContact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "company": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["id", "name", "phoneNumber", "company"],
+        "additionalProperties": true
+      },
+      "NamedCampaign": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"],
+        "additionalProperties": true
+      },
+      "CallbackSummary": {
+        "type": "object",
+        "properties": {
+          "callbackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "due",
+              "in_progress",
+              "completed",
+              "missed",
+              "cancelled"
+            ]
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "completedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "callId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The call the callback came from."
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallbackContact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CallbackContact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "campaign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedCampaign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NamedCampaign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The campaign the callback belongs to, if any."
+          }
+        },
+        "required": [
+          "callbackId",
+          "scheduledAt",
+          "status",
+          "note",
+          "completedAt",
+          "callId",
+          "contact",
+          "campaign"
+        ],
+        "additionalProperties": true
+      },
+      "CallbackPage": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "status": {
+            "type": ["string", "null"],
+            "enum": [
+              "scheduled",
+              "due",
+              "in_progress",
+              "completed",
+              "missed",
+              "cancelled",
+              null
+            ],
+            "description": "The status filter that was applied."
+          },
+          "callbacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallbackSummary"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages",
+          "status",
+          "callbacks"
+        ],
+        "additionalProperties": true
+      },
+      "CreateCallbackRequest": {
+        "type": "object",
+        "required": ["contactId", "scheduledAt"],
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The contact to call back."
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When to call back: ISO-8601 with a UTC offset, in the future."
+          },
+          "callId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The call this callback comes from."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "A reminder for whoever makes the call, such as talking points."
+          }
+        }
+      },
+      "RescheduleCallbackRequest": {
+        "type": "object",
+        "required": ["scheduledAt"],
+        "properties": {
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The new time: ISO-8601 with a UTC offset, in the future."
+          }
+        }
+      },
+      "MeetingState": {
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration": {
+            "type": "number",
+            "description": "Length in minutes."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["scheduled", "completed", "cancelled", "rescheduled"]
+          },
+          "calendarId": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "externalSyncStatus": {
+            "type": "string",
+            "description": "Whether the meeting reached a connected Google or Microsoft calendar."
+          }
+        },
+        "required": [
+          "meetingId",
+          "scheduledAt",
+          "duration",
+          "status",
+          "calendarId",
+          "externalSyncStatus"
+        ],
+        "additionalProperties": true
+      },
+      "MeetingSummary": {
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration": {
+            "type": "number",
+            "description": "Length in minutes."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["scheduled", "completed", "cancelled", "rescheduled"]
+          },
+          "calendarId": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "externalSyncStatus": {
+            "type": "string",
+            "description": "Whether the meeting reached a connected Google or Microsoft calendar."
+          },
+          "title": {
+            "type": ["string", "null"]
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "meetingId",
+          "scheduledAt",
+          "duration",
+          "status",
+          "calendarId",
+          "externalSyncStatus",
+          "title",
+          "contactId",
+          "location",
+          "notes",
+          "createdAt"
+        ],
+        "additionalProperties": true
+      },
+      "MeetingPage": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "meetings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingSummary"
+            }
+          }
+        },
+        "required": ["total", "page", "limit", "totalPages", "meetings"],
+        "additionalProperties": true
+      },
+      "ScheduleMeetingRequest": {
+        "type": "object",
+        "required": ["contactId", "scheduledAt"],
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The contact the meeting is with."
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start time: ISO-8601 with a UTC offset."
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 480,
+            "default": 30,
+            "description": "Length in minutes."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "An address or a video-call URL."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Agenda or preparation notes."
+          },
+          "attendeeEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "An external attendee. With a connected calendar, the invitation is sent from it."
+          },
+          "calendarProvider": {
+            "type": "string",
+            "enum": ["google", "microsoft"],
+            "description": "Force one connected calendar. Defaults to whichever is connected."
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The Ringee calendar to book on. Defaults to the workspace's global calendar, which sets available hours, time zone and capacity."
+          },
+          "callId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The call the meeting was booked from. Sets that call's outcome to `meeting_booked`."
+          }
+        }
+      },
+      "UpdateMeetingRequest": {
+        "type": "object",
+        "description": "Send only the fields to change.",
+        "properties": {
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start time: ISO-8601 with a UTC offset."
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 480,
+            "default": 30,
+            "description": "Length in minutes."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "An address or a video-call URL."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Agenda or preparation notes."
+          }
+        }
+      },
+      "CancelMeetingRequest": {
+        "type": "object",
+        "required": ["confirm"],
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "description": "Must be `true`."
+          }
+        }
+      },
+      "CampaignSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "paused", "completed"]
+          },
+          "leadsCount": {
+            "type": ["number", "null"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "status",
+          "leadsCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": true
+      },
+      "CampaignWorkingHours": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": ["string", "null"]
+          },
+          "respectLeadTimezone": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": ["string", "null"]
+          },
+          "end": {
+            "type": ["string", "null"]
+          },
+          "days": {
+            "type": ["array", "null"]
+          }
+        },
+        "required": ["timezone", "respectLeadTimezone", "start", "end", "days"],
+        "additionalProperties": true
+      },
+      "CampaignDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "paused", "completed"]
+          },
+          "leadsCount": {
+            "type": ["number", "null"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dialerMode": {
+            "type": ["string", "null"]
+          },
+          "maxAttempts": {
+            "type": ["number", "null"],
+            "description": "Attempts per lead before it is exhausted."
+          },
+          "retryDelayMin": {
+            "type": ["number", "null"],
+            "description": "Minutes between attempts."
+          },
+          "wrapUpTimeSec": {
+            "type": ["number", "null"],
+            "description": "Seconds of wrap-up after each call."
+          },
+          "workingHours": {
+            "$ref": "#/components/schemas/CampaignWorkingHours"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "status",
+          "leadsCount",
+          "createdAt",
+          "updatedAt",
+          "dialerMode",
+          "maxAttempts",
+          "retryDelayMin",
+          "wrapUpTimeSec",
+          "workingHours"
+        ],
+        "additionalProperties": true
+      },
+      "CampaignPage": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignSummary"
+            }
+          }
+        },
+        "required": ["total", "page", "limit", "totalPages", "campaigns"],
+        "additionalProperties": true
+      },
+      "CampaignLeadContact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "email": {
+            "type": ["string", "null"]
+          },
+          "company": {
+            "type": ["string", "null"]
+          },
+          "jobTitle": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phoneNumber",
+          "email",
+          "company",
+          "jobTitle"
+        ],
+        "additionalProperties": true
+      },
+      "CampaignLeadSummary": {
+        "type": "object",
+        "properties": {
+          "leadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "queued",
+              "locked",
+              "dialing",
+              "in_call",
+              "wrap_up",
+              "dispositioned",
+              "scheduled",
+              "completed",
+              "exhausted",
+              "dnc"
+            ]
+          },
+          "priority": {
+            "type": "number"
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "lastCallAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "nextCallAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "deadAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "assignedUserId": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CampaignLeadContact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "$ref": "#/components/schemas/CampaignLeadContact"
+          },
+          "callingSchedule": {
+            "type": ["object", "null"]
+          }
+        },
+        "required": [
+          "leadId",
+          "status",
+          "priority",
+          "attempts",
+          "lastCallAt",
+          "nextCallAt",
+          "deadAt",
+          "assignedUserId",
+          "contact"
+        ],
+        "additionalProperties": true
+      },
+      "CampaignLeadPage": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": ["string", "null"],
+            "enum": [
+              "pending",
+              "queued",
+              "locked",
+              "dialing",
+              "in_call",
+              "wrap_up",
+              "dispositioned",
+              "scheduled",
+              "completed",
+              "exhausted",
+              "dnc",
+              "called",
+              "dead",
+              null
+            ],
+            "description": "The status filter that was applied."
+          },
+          "leads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignLeadSummary"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages",
+          "campaignId",
+          "status",
+          "leads"
+        ],
+        "additionalProperties": true
+      },
+      "NewCampaignLead": {
+        "type": "object",
+        "required": ["name", "phone"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9]\\d{1,14}$",
+            "examples": ["+14155550123"],
+            "description": "E.164 phone number."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "revenue": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "companySize": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "AddCampaignLeadsRequest": {
+        "type": "object",
+        "required": ["leads"],
+        "properties": {
+          "leads": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/NewCampaignLead"
+            },
+            "description": "Ringee creates a contact for each lead, or reuses the one with that phone number, then adds it to the campaign. A lead already in the campaign is skipped."
+          }
+        }
+      },
+      "CampaignImportResult": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totalRows": {
+            "type": "number"
+          },
+          "contactsCreated": {
+            "type": "number"
+          },
+          "leadsAdded": {
+            "type": "number"
+          },
+          "duplicatesSkipped": {
+            "type": "number",
+            "description": "Leads already in the campaign."
+          },
+          "invalidRows": {
+            "type": "number",
+            "description": "Leads that failed validation."
+          },
+          "errors": {
+            "type": "array",
+            "description": "What was wrong with each invalid lead."
+          }
+        },
+        "required": [
+          "ok",
+          "campaignId",
+          "totalRows",
+          "contactsCreated",
+          "leadsAdded",
+          "duplicatesSkipped",
+          "invalidRows",
+          "errors"
+        ],
+        "additionalProperties": true
+      },
+      "CampaignReport": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/NamedCampaign"
+          },
+          "window": {
+            "type": "object",
+            "description": "The date range the report covers."
+          },
+          "summary": {
+            "type": "object",
+            "description": "Attempts, connections, conversions, contact and conversion rates, average handle time and leads by status."
+          },
+          "dispositions": {
+            "type": "array",
+            "description": "How many calls ended with each disposition."
+          },
+          "agents": {
+            "type": "array",
+            "description": "Per-member performance. Omitted when `include_agents=false`."
+          },
+          "hourly": {
+            "type": "array",
+            "description": "Attempts and connections by hour. Present when `include_hourly=true`."
+          }
+        },
+        "required": ["campaign", "window", "summary", "dispositions"],
+        "additionalProperties": true
+      },
+      "DncEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "reason": {
+            "type": ["string", "null"]
+          },
+          "source": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["id", "phoneNumber", "reason", "source", "addedAt"],
+        "additionalProperties": true
+      },
+      "DncPage": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DncEntry"
+            }
+          }
+        },
+        "required": ["total", "page", "limit", "totalPages", "entries"],
+        "additionalProperties": true
+      },
+      "DncCheck": {
+        "type": "object",
+        "properties": {
+          "phoneNumber": {
+            "type": "string"
+          },
+          "isOnDNC": {
+            "type": "boolean",
+            "description": "`true` when every dial to this number is blocked for the workspace."
+          },
+          "reason": {
+            "type": ["string", "null"]
+          },
+          "source": {
+            "type": ["string", "null"]
+          },
+          "addedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        },
+        "required": ["phoneNumber", "isOnDNC", "reason", "source", "addedAt"],
+        "additionalProperties": true
+      },
+      "AddDncResult": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "added": {
+            "type": "number",
+            "description": "Numbers newly suppressed."
+          },
+          "duplicates": {
+            "type": "number",
+            "description": "Numbers that were already on the list."
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "alreadyListed": {
+            "type": "boolean"
+          },
+          "phoneNumbers": {
+            "type": "array"
+          }
+        },
+        "required": ["ok", "added", "duplicates", "phoneNumbers"],
+        "additionalProperties": true
+      },
+      "AddDncRequest": {
+        "type": "object",
+        "required": ["phoneNumbers"],
+        "properties": {
+          "phoneNumbers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "pattern": "^\\+[1-9]\\d{1,14}$",
+              "examples": ["+14155550123"]
+            },
+            "description": "E.164 numbers to suppress. Every future dial to them is blocked for this workspace."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why they were suppressed, such as `requested removal`."
+          }
+        }
+      },
+      "TagSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["id", "name", "color"],
+        "additionalProperties": true
+      },
+      "TagList": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagSummary"
+            }
+          }
+        },
+        "required": ["tags"],
+        "additionalProperties": true
+      },
+      "DispositionSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "canonicalOutcome": {
+            "type": "string",
+            "enum": [
+              "meeting_booked",
+              "sale",
+              "interested",
+              "follow_up",
+              "callback_scheduled",
+              "not_interested",
+              "no_answer",
+              "no_conversation",
+              "voicemail",
+              "wrong_number",
+              "gatekeeper"
+            ],
+            "description": "The standard outcome Ringee records when this disposition is logged."
+          },
+          "color": {
+            "type": ["string", "null"]
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "Whether the disposition is one of the workspace's defaults."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "canonicalOutcome",
+          "color",
+          "isDefault"
+        ],
+        "additionalProperties": true
+      },
+      "DispositionList": {
+        "type": "object",
+        "properties": {
+          "dispositions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DispositionSummary"
+            }
+          }
+        },
+        "required": ["dispositions"],
+        "additionalProperties": true
+      },
+      "ContactListSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "contactCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "contactCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": true
+      },
+      "ContactListPage": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactListSummary"
+            }
+          }
+        },
+        "required": ["total", "page", "limit", "totalPages", "lists"],
+        "additionalProperties": true
+      },
+      "ContactListDisposition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": ["string", "null"]
+          },
+          "color": {
+            "type": ["string", "null"]
+          },
+          "outcome": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["key", "kind", "label", "color", "outcome"],
+        "additionalProperties": true
+      },
+      "ContactListEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": ["string", "null"]
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "email": {
+            "type": ["string", "null"]
+          },
+          "company": {
+            "type": ["string", "null"]
+          },
+          "jobTitle": {
+            "type": ["string", "null"]
+          },
+          "lastCallAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "doNotCall": {
+            "type": "boolean",
+            "description": "Whether the number is on the workspace's Do Not Call list."
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          },
+          "disposition": {
+            "$ref": "#/components/schemas/ContactListDisposition",
+            "description": "The latest result logged for the contact in this list."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phoneNumber",
+          "email",
+          "company",
+          "jobTitle",
+          "lastCallAt",
+          "doNotCall",
+          "addedAt",
+          "source",
+          "disposition"
+        ],
+        "additionalProperties": true
+      },
+      "ContactListEntryPage": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          },
+          "listId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactListEntry"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages",
+          "listId",
+          "contacts"
+        ],
+        "additionalProperties": true
+      },
+      "AgentDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "lead_qualification",
+              "appointment_booking",
+              "reminders_notifications",
+              "receptionist"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "voice": {
+            "type": ["string", "null"]
+          },
+          "callCount": {
+            "type": "number",
+            "description": "Calls the agent has placed."
+          },
+          "callerNumberId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The number assigned to the agent. `null` when calls must name `from_number_id`."
+          },
+          "callsFrom": {
+            "type": ["string", "null"],
+            "description": "The assigned number in E.164."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoiceAgentVariable"
+            },
+            "description": "The variables this agent type accepts on Start Call."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "voice",
+          "callCount",
+          "callerNumberId",
+          "callsFrom",
+          "createdAt",
+          "updatedAt",
+          "variables"
+        ],
+        "additionalProperties": true,
+        "description": "Lead qualification agents also return `qualificationConfig` and `qualificationVersion`."
+      },
+      "CancelledCall": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["cancelled"]
+          }
+        },
+        "required": ["id", "status"],
+        "additionalProperties": true
+      },
+      "QualificationConfig": {
+        "type": "object",
+        "description": "A complete qualification configuration. Start from a template's `config`, change what you need and send the whole object. Ringee validates it and saves it as a new version; calls already placed keep the version they used.",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "templateId": {
+            "type": "string",
+            "enum": [
+              "bant",
+              "basic",
+              "b2b",
+              "real_estate",
+              "agency",
+              "saas",
+              "custom"
+            ]
+          },
+          "business": {
+            "type": "object",
+            "description": "`productsServices`, `idealCustomerProfile`, `targetIndustries` and `tone`."
+          },
+          "conversation": {
+            "type": "object",
+            "description": "`greeting`, `reason`, `objectives`, `additionalInstructions`, `closing`, `objectionHandling` and `maxCallSeconds`."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "What the agent asks. Each question has an `id`, its `text`, an `answerType`, whether it is `required`, a scoring `weight` and its `rules`."
+          },
+          "classifications": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "The score bands a qualified lead falls into, such as Hot, Warm and Cold."
+          },
+          "incompleteLabel": {
+            "type": "string"
+          },
+          "disqualifiedLabel": {
+            "type": "string"
+          },
+          "minimumAnsweredPercent": {
+            "type": "number",
+            "description": "The share of questions that must be answered for a completed qualification."
+          },
+          "scheduling": {
+            "type": "object",
+            "description": "Whether the agent books a meeting, from which score, with how much notice and with which members."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "What Ringee does after a classification, such as tagging the contact or changing its status."
+          }
+        },
+        "additionalProperties": true
+      },
+      "CreateQualificationAgentRequest": {
+        "type": "object",
+        "required": ["type", "name"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "lead_qualification",
+            "description": "Only Lead Qualification agents can be created through the Public API."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "qualificationTemplateId": {
+            "type": "string",
+            "enum": [
+              "bant",
+              "basic",
+              "b2b",
+              "real_estate",
+              "agency",
+              "saas",
+              "custom"
+            ],
+            "description": "The template to start from."
+          },
+          "qualificationConfig": {
+            "$ref": "#/components/schemas/QualificationConfig"
+          },
+          "voiceId": {
+            "type": ["string", "null"],
+            "description": "The voice the agent speaks with."
+          },
+          "companyName": {
+            "type": ["string", "null"],
+            "maxLength": 120
+          },
+          "companyWebsite": {
+            "type": ["string", "null"],
+            "maxLength": 300
+          },
+          "companyDescription": {
+            "type": ["string", "null"],
+            "maxLength": 4000
+          },
+          "callerNumberId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The Ringee number the agent calls from."
+          }
+        },
+        "additionalProperties": true
+      },
+      "QualificationAgent": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "qualificationConfig",
+          "qualificationVersion"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["lead_qualification"]
+          },
+          "status": {
+            "type": "string"
+          },
+          "qualificationConfig": {
+            "$ref": "#/components/schemas/QualificationConfig"
+          },
+          "qualificationVersion": {
+            "type": "integer",
+            "description": "Increases each time the configuration changes."
+          }
+        }
+      },
+      "UpdateQualificationRequest": {
+        "type": "object",
+        "required": ["qualificationConfig"],
+        "properties": {
+          "qualificationConfig": {
+            "$ref": "#/components/schemas/QualificationConfig"
+          }
+        }
+      },
+      "QualificationTemplate": {
+        "type": "object",
+        "required": ["id", "name", "config"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "bant",
+              "basic",
+              "b2b",
+              "real_estate",
+              "agency",
+              "saas",
+              "custom"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": ["BANT"]
+          },
+          "config": {
+            "$ref": "#/components/schemas/QualificationConfig"
+          }
+        },
+        "additionalProperties": true
+      },
+      "QualificationResult": {
+        "type": "object",
+        "description": "A structured qualification, separate from the call's technical outcome. Unanswered, busy, voicemail and failed calls never classify a lead as Cold.",
+        "properties": {
+          "score": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 100,
+            "description": "`null` when unknown."
+          },
+          "classificationId": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string",
+            "examples": ["Hot"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["completed", "incomplete", "disqualified"]
+          },
+          "qualified": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "One answer per question, with its evidence."
+          },
+          "missingQuestionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "meetingStatus": {
+            "type": "string",
+            "enum": ["booked", "not_booked", "unknown"]
+          },
+          "followUpStatus": {
+            "type": "string",
+            "enum": ["scheduled", "not_scheduled", "unknown"]
+          },
+          "interestLevel": {
+            "type": "string",
+            "enum": ["high", "medium", "low", "unknown"]
+          },
+          "recommendedNextAction": {
+            "type": "string"
+          },
+          "doNotContact": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "QualificationResultPage": {
+        "type": "object",
+        "required": ["data", "total", "page", "limit"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "callId": {
+                  "type": ["string", "null"],
+                  "format": "uuid"
+                },
+                "agentId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "contact": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": ["string", "null"]
+                    },
+                    "phoneNumber": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "completed",
+                    "incomplete",
+                    "disqualified",
+                    "in_progress"
+                  ]
+                },
+                "result": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/QualificationResult"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "qualifiedAt": {
+                  "type": ["string", "null"],
+                  "format": "date-time"
+                },
+                "meetingId": {
+                  "type": ["string", "null"],
+                  "format": "uuid"
+                },
+                "durationSeconds": {
+                  "type": "number"
+                },
+                "cost": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request is invalid. `message` lists every problem; validation errors also map each field to its message in `fields`.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                {
+                  "$ref": "#/components/schemas/Error"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "The API key is missing, invalid or belongs to a disabled integration, or the request sent both `X-Ringee-Api-Key` and `Authorization`.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "statusCode": 401,
+              "message": "Unauthorized",
+              "error": "Unauthorized"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The workspace or the integration's creator lacks access to this operation.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such resource in the integration's workspace. A resource from another workspace returns the same answer.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "The integration sent more than 600 requests in 60 seconds. Wait for the number of seconds in `Retry-After`.",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Seconds to wait before retrying."
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "statusCode": 429,
+              "message": "Too many requests for this integration. Retry after the number of seconds in the Retry-After header."
+            }
           }
         }
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Workspace",
+      "description": "Capabilities, identity, tags and dispositions."
+    },
+    {
+      "name": "Contacts",
+      "description": "Search, create, upsert, update and delete contacts, and add notes."
+    },
+    {
+      "name": "Contact lists",
+      "description": "Read contact lists and their entries."
+    },
+    {
+      "name": "Calls",
+      "description": "Call history, call detail and recordings."
+    },
+    {
+      "name": "Callbacks",
+      "description": "Schedule and manage callbacks."
+    },
+    {
+      "name": "Meetings",
+      "description": "Book, update and cancel meetings."
+    },
+    {
+      "name": "Campaigns",
+      "description": "Organization campaigns, their leads and analytics."
+    },
+    {
+      "name": "Do Not Call",
+      "description": "The workspace's suppression list."
+    },
+    {
+      "name": "AI Voice Agents",
+      "description": "List agents, start and cancel calls, and read results."
+    },
+    {
+      "name": "Lead qualification",
+      "description": "Create and tune Lead Qualification agents and read their results."
+    },
+    {
+      "name": "CRM to Ringee",
+      "description": "Inbound events and click-to-call."
+    }
+  ]
 }

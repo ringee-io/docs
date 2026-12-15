@@ -43,16 +43,17 @@ Every trigger surface reaches the same service. Workspace ownership, agent readi
 
 ## Agent types
 
-| Type                      | Best for                                         | Built-in behavior                                                                                                |
-| ------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `appointment_booking`     | Sales qualification and meeting booking          | Reads live calendar availability, confirms a specific slot and creates the meeting only after explicit agreement |
-| `reminders_notifications` | Appointment confirmations, reminders and updates | Delivers the supplied information, records whether the person confirmed and requests human follow-up when needed |
+| Type                      | Best for                                         | Built-in behavior                                                                                                                |
+| ------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `appointment_booking`     | Sales qualification and meeting booking          | Reads live calendar availability, confirms a specific slot and creates the meeting only after explicit agreement                 |
+| `reminders_notifications` | Appointment confirmations, reminders and updates | Delivers the supplied information, records whether the person confirmed and requests human follow-up when needed                 |
+| `lead_qualification`      | Qualifying prospects before sales spends time    | Asks the configured questions, scores the answers and classifies the lead, such as Hot, Warm or Cold. Every variable is optional |
 
-See [Configuration](/voice-agents/configuration) for each type's variables and outcomes.
+See [Configuration](/voice-agents/configuration) for each type's variables and outcomes. Lead Qualification agents use the Appointment Booking variables, all optional, and can be created and tuned through the [Public API](/voice-agents/api-reference#lead-qualification).
 
 ## Availability
 
-AI Voice Agents require an **active organization workspace**. They are not available in a personal workspace. The dashboard, Public API, MCP and CLI all enforce this rule.
+AI Voice Agents are available in every **organization workspace**. A **personal workspace** has them only when it is enrolled in the AI Voice Agents pilot. The dashboard, Public API, MCP and CLI all enforce the same rule, and a workspace without access gets `403`.
 
 Operations that depend on another Ringee capability still follow that capability's rules. For example, the selected caller number and calendar must belong to the active workspace.
 
