@@ -1,15 +1,21 @@
 ---
 title: Connect a client
-description: "Create an API key or a connection URL and add Ringee to Claude, ChatGPT, Cursor or any MCP client"
+description: "Sign in with your Ringee account or use an API key, and add Ringee to Claude, ChatGPT, Cursor or any MCP client"
 ---
 
-The Ringee MCP server authenticates every request with a **personal API key** (`ringee_sk_…`). How you pass the key depends on what your client supports.
+The Ringee MCP server lives at `https://api.ringee.io/api/mcp`. Clients that support MCP sign-in connect with your **Ringee account** (OAuth) and need no key. Other clients authenticate with a **personal API key** (`ringee_sk_…`).
 
-| Your client                                                                                       | Credential     | Endpoint                                    |
-| ------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------- |
-| Sends an `Authorization` header — Claude Code, Cursor, Windsurf, the `ringee` CLI, your own agent | API key        | `https://api.ringee.io/api/mcp`             |
-| Only accepts a URL — claude.ai and Claude Desktop connectors, the Claude Code plugin              | Connection URL | `https://api.ringee.io/api/mcp/k/<key>/sse` |
-| Signs each user in with OAuth — the ChatGPT connector                                             | OAuth token    | `https://api.ringee.io/api/mcp/chatgpt/sse` |
+| Your client                                                                             | Credential                  | Endpoint                                    |
+| --------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------- |
+| Signs you in with your Ringee account — ChatGPT, claude.ai, Claude Desktop, Claude Code | Your Ringee account (OAuth) | `https://api.ringee.io/api/mcp`             |
+| Sends an `Authorization` header — Cursor, Windsurf, the `ringee` CLI, your own agent    | API key                     | `https://api.ringee.io/api/mcp`             |
+| Only accepts a URL and cannot sign in — the Claude Code plugin                          | Connection URL              | `https://api.ringee.io/api/mcp/k/<key>/sse` |
+
+## Sign in with your Ringee account
+
+ChatGPT, claude.ai, Claude Desktop and Claude Code connect with OAuth 2.1: you add `https://api.ringee.io/api/mcp`, the client opens Ringee's sign-in, and you approve the connection. No key goes in the URL or in a config file. Each person signs in with their own account and reaches only their own data. The steps for each client are under [Add Ringee to your client](#add-ringee-to-your-client).
+
+When you approve the connection you can also pick organizations. The connection then works only in those and in your personal workspace. See [Workspaces](/mcp/workspaces).
 
 ## Create an API key
 
@@ -43,19 +49,44 @@ Each key acts as you, in your active workspace. Create one key per app or device
 
 ## Endpoints and transports
 
-| Transport                     | Requests                                                      | Authentication                              |
-| ----------------------------- | ------------------------------------------------------------- | ------------------------------------------- |
-| Streamable HTTP (recommended) | `POST /api/mcp`                                               | `Authorization: Bearer ringee_sk_…`         |
-| SSE                           | `GET /api/mcp/sse`, then `POST /api/mcp/messages?sessionId=…` | `Authorization: Bearer ringee_sk_…` on both |
+| Transport                     | Requests                                                      | Authentication                                               |
+| ----------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| Streamable HTTP (recommended) | `POST /api/mcp`                                               | `Authorization: Bearer ringee_sk_…` or an OAuth access token |
+| SSE                           | `GET /api/mcp/sse`, then `POST /api/mcp/messages?sessionId=…` | `Authorization: Bearer ringee_sk_…` on both (no OAuth)       |
 
 - The Streamable HTTP endpoint is stateless. `GET` and `DELETE` on `/api/mcp` return `405`.
 - You can send the key in `X-Ringee-Api-Key` instead of `Authorization`. Send only one of the two: a request with both is rejected with `401`.
-- A missing, malformed or revoked key returns `401`.
+- A missing, malformed or revoked credential returns `401`. The response tells OAuth clients where to sign in, so they can start the sign-in on their own.
 
 ## Add Ringee to your client
 
 <Tabs>
+<Tab title="ChatGPT">
+
+1. In ChatGPT, turn on **developer mode** and create an app (connector) with the MCP server URL `https://api.ringee.io/api/mcp` and **OAuth** authentication.
+2. Sign in with your Ringee account when ChatGPT asks, and approve the connection.
+3. Start a chat and ask ChatGPT to list your Ringee workspaces.
+
+Card tools show their results as visual cards. See [ChatGPT app](/mcp/apps#chatgpt-app).
+
+</Tab>
+
+<Tab title="claude.ai and Claude Desktop">
+
+1. In Claude, open **Settings → Connectors → Add custom connector**.
+2. Enter `https://api.ringee.io/api/mcp` and save.
+3. Click **Connect**, sign in with your Ringee account and approve the connection.
+4. Start a chat and ask Claude to list your Ringee workspaces.
+
+</Tab>
+
 <Tab title="Claude Code">
+
+```bash
+claude mcp add --transport http ringee https://api.ringee.io/api/mcp
+```
+
+Then run `/mcp`, pick **ringee** and choose **Authenticate** to sign in with your Ringee account. Where no browser is available, send an API key instead:
 
 ```bash
 claude mcp add --transport http ringee https://api.ringee.io/api/mcp \
@@ -85,17 +116,6 @@ The client discovers the tool list once it connects.
 
 </Tab>
 
-<Tab title="claude.ai and Claude Desktop">
-
-1. [Create a connection URL](#connection-urls).
-2. In Claude, open **Settings → Connectors → Add custom connector**.
-3. Paste the connection URL and save.
-4. Start a chat and ask Claude to list your Ringee workspaces.
-
-The server must be reachable from the public internet. `localhost` does not work.
-
-</Tab>
-
 <Tab title="CLI">
 
 ```bash
@@ -110,7 +130,7 @@ ringee whoami
 
 ## Connection URLs
 
-Some clients only accept a URL. For those, Ringee issues a **connection URL** that carries an API key.
+Some clients only accept a URL and cannot sign in. For those, Ringee issues a **connection URL** that carries an API key. Prefer [signing in](#sign-in-with-your-ringee-account) wherever the client supports it: a connection URL is a secret by itself.
 
 1. Open **Integrations → Connectors**.
 2. Expand **Connection URL for apps that can't send an API key** and click **Create connection URL**.
@@ -134,33 +154,25 @@ URLs with a user or organization id in the path, such as `/api/mcp/<userId>/sse`
 
 If a client reports `410`, create a connection URL or an API key and update the client's configuration.
 
-## ChatGPT
+## OAuth details
 
-ChatGPT connectors require OAuth, so they use a separate endpoint with no credential in the URL:
-
-```
-https://api.ringee.io/api/mcp/chatgpt/sse
-```
-
-The endpoint resolves the caller from a verified bearer token, so every user reaches only their own data. On each request Ringee re-checks the user's membership in the organization the token names. When the token names none, Ringee uses the workspace chosen with `switch_workspace`. Discovery metadata follows RFC 9728:
+A request without a credential gets `401` with a challenge that points at the protected-resource metadata (RFC 9728). Clients read it to find Ringee's sign-in:
 
 ```http
-GET /api/mcp/chatgpt/.well-known/oauth-protected-resource
+GET /.well-known/oauth-protected-resource/api/mcp
 ```
 
-Self-hosted deployments configure the authorization server with:
+Every access token must be issued for this endpoint (its audience, RFC 8707), and Ringee re-checks the account and its organization membership on every request.
+
+Self-hosted deployments can override what the metadata advertises:
 
 | Variable                          | Purpose                                                                  |
 | --------------------------------- | ------------------------------------------------------------------------ |
-| `MCP_OAUTH_AUTHORIZATION_SERVERS` | Your Clerk issuer (comma-separated if more than one)                     |
-| `MCP_OAUTH_SCOPES`                | Scopes advertised — defaults to `ringee:use`                             |
+| `MCP_OAUTH_AUTHORIZATION_SERVERS` | Authorization servers — defaults to your Clerk issuer                    |
+| `MCP_OAUTH_SCOPES`                | Scopes advertised — defaults to `openid profile email`                   |
 | `OPENAI_APPS_CHALLENGE_TOKEN`     | Domain-verification token served at `/.well-known/openai-apps-challenge` |
 
-<Info>
-  OpenAI issues a **distinct** verification token per origin. The backend
-  (`api.ringee.io`) and a separately deployed ChatGPT MCP server each need their
-  own.
-</Info>
+Clerk issues the tokens, so your Clerk instance has to allow MCP clients to register: see [Clerk](/configuration/clerk#mcp-sign-in).
 
 ## Verify the connection
 
@@ -188,7 +200,7 @@ Point clients at your own backend:
 https://ringee-api.example.com/api/mcp
 ```
 
-The endpoint is built from `BACKEND_URL`, so set that variable to the **public** URL of your API. See the [Configuration reference](/configuration/reference).
+The endpoint is built from `BACKEND_URL`, so set that variable to the **public** URL of your API. ChatGPT and claude.ai connect from their own servers, so `localhost` does not work for them. See the [Configuration reference](/configuration/reference).
 
 ## Next steps
 

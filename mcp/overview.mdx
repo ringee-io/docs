@@ -8,7 +8,7 @@ Ringee ships a built-in **MCP server**. Connect it to Claude, ChatGPT, Cursor or
 
 <CardGroup cols={2}>
   <Card title="Connect a client" icon="plug" href="/mcp/connect">
-    Create an API key and add Ringee to Claude, Cursor or ChatGPT
+    Sign in or create an API key, and add Ringee to Claude, ChatGPT or Cursor
   </Card>
   <Card title="Tool reference" icon="list" href="/mcp/tools">
     Every tool, its inputs and what it returns
@@ -56,13 +56,13 @@ Every tool call resolves to the same domain services the dashboard uses, so perm
 
 ## Authentication
 
-| Endpoint                      | Credential                                             | Use for                                                                            |
-| ----------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `/api/mcp` and `/api/mcp/sse` | Personal API key (`Authorization: Bearer ringee_sk_…`) | Claude Code, Cursor, the [`ringee` CLI](/cli/overview), your own agents            |
-| `/api/mcp/k/<key>/sse`        | Connection URL that carries a personal API key         | Clients that only accept a URL — claude.ai, Claude Desktop, the Claude Code plugin |
-| `/api/mcp/chatgpt/sse`        | OAuth 2.1 bearer token (Clerk)                         | Multi-user apps — the ChatGPT connector                                            |
+| Endpoint                      | Credential                                             | Use for                                                                    |
+| ----------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `/api/mcp`                    | Your Ringee account (OAuth 2.1 sign-in)                | ChatGPT, claude.ai, Claude Desktop, Claude Code                            |
+| `/api/mcp` and `/api/mcp/sse` | Personal API key (`Authorization: Bearer ringee_sk_…`) | Cursor, Windsurf, the [`ringee` CLI](/cli/overview), your own agents       |
+| `/api/mcp/k/<key>/sse`        | Connection URL that carries a personal API key         | Clients that only accept a URL and cannot sign in — the Claude Code plugin |
 
-A personal API key acts as the user who created it. Create keys and connection URLs under **Integrations → Connectors**. URLs with a user or organization id in the path are retired and return `410 Gone`. See [Connect a client](/mcp/connect).
+An OAuth sign-in and a personal API key both act as the user who connected them. Create keys and connection URLs under **Integrations → Connectors**. URLs with a user or organization id in the path are retired and return `410 Gone`. See [Connect a client](/mcp/connect).
 
 <Warning>
   An API key or connection URL grants that user's access. Do not paste it in

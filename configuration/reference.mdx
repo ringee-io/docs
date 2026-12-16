@@ -200,10 +200,11 @@ AI Voice Agents use the normal PostgreSQL, Redis, Temporal, Telnyx and storage s
 
 ### MCP and AI assistants
 
-Only needed for the authenticated ChatGPT connector. The public MCP endpoints work with no extra configuration — see [Connect a client](/mcp/connect).
+All optional. The MCP endpoint accepts API keys and OAuth sign-in (ChatGPT, Claude and other MCP clients) with no extra configuration; OAuth needs the [Clerk settings for MCP sign-in](/configuration/clerk#mcp-sign-in). See [Connect a client](/mcp/connect).
 
-| Variable                          | Description                                                                              |
-| --------------------------------- | ---------------------------------------------------------------------------------------- |
-| `MCP_OAUTH_AUTHORIZATION_SERVERS` | OAuth authorization server(s) advertised to ChatGPT — your Clerk issuer. Comma-separated |
-| `MCP_OAUTH_SCOPES`                | Scopes advertised (default: `ringee:use`)                                                |
-| `OPENAI_APPS_CHALLENGE_TOKEN`     | Domain-verification token served at `/.well-known/openai-apps-challenge`                 |
+| Variable                          | Description                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `MCP_OAUTH_ISSUER`                | Issuer of the OAuth access tokens the endpoint accepts (default: derived from `CLERK_PUBLISHABLE_KEY`) |
+| `MCP_OAUTH_AUTHORIZATION_SERVERS` | Authorization server(s) advertised to OAuth clients, comma-separated (default: the issuer)             |
+| `MCP_OAUTH_SCOPES`                | Scopes advertised (default: `openid profile email`)                                                    |
+| `OPENAI_APPS_CHALLENGE_TOKEN`     | Domain-verification token for the ChatGPT app, served at `/.well-known/openai-apps-challenge`          |

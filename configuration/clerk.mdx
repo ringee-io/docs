@@ -90,3 +90,13 @@ NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/dashboard/overview"
 <Note>
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_PUBLISHABLE_KEY` can be set to the same value. The `NEXT_PUBLIC_` prefix makes it available to the Next.js frontend.
 </Note>
+
+## MCP sign-in
+
+AI assistants such as ChatGPT and Claude sign users in to the [MCP server](/mcp/connect#sign-in-with-your-ringee-account) through Clerk's OAuth server. In the Clerk dashboard, open **OAuth applications → Settings** and set:
+
+- **Default scopes for dynamic clients**: include `openid`. ChatGPT registers without asking for it and requests it later. Without it, sign-in fails with `invalid_scope` and ChatGPT reports "We couldn't confirm the connection".
+- **Include Audience**: on. The MCP endpoint refuses access tokens that do not name it.
+- **Publish CIMD support**: on. Keep **Publish DCR support** on for clients that still register dynamically.
+
+No environment variable is needed: the backend derives the issuer from `CLERK_PUBLISHABLE_KEY`. To override it, set `MCP_OAUTH_ISSUER`.

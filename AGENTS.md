@@ -40,6 +40,7 @@ The Public API tab's **API reference** group lists endpoints as `"METHOD /path"`
 - **Outcome** — what an agent logged about a call. Distinct from **status**, which is what the carrier reported.
 - Credential names are exact: `cik_live_` (secret API key), `pk_live_` (browser-safe publishable key), `whsec_` (webhook signing secret), `ringee_sk_` (personal API key for MCP and the CLI).
 - **Connection URL** — an MCP URL that carries a personal API key, for clients that only take a URL. URLs with a user or organization id in the path are retired (`410`); never document them as working.
+- **OAuth sign-in** — how ChatGPT, claude.ai, Claude Desktop and Claude Code connect: `https://api.ringee.io/api/mcp` with the user's Ringee account, no key in the URL. Lead with it for those clients. The old ChatGPT endpoint (`/api/mcp/chatgpt/*`) and server (`chatgpt.ringee.io`) are retired; never document them.
 
 ## Style preferences
 

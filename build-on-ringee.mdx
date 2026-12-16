@@ -123,7 +123,7 @@ Every surface works against a self-hosted deployment. Replace `https://api.ringe
 | --------------- | ---------------------------------------------------------------------------------------------------- |
 | Public API      | Use your `BACKEND_URL` as the base                                                                   |
 | Dialer SDK      | Pass `apiUrl` (the API origin, without `/api`)                                                       |
-| MCP             | Point clients at `<BACKEND_URL>/api/mcp` with an API key                                             |
+| MCP             | Point clients at `<BACKEND_URL>/api/mcp`, with an API key or OAuth sign-in                           |
 | CLI             | Run `ringee login --backend-url <BACKEND_URL>`, or set `RINGEE_BACKEND_URL` with `RINGEE_API_KEY`    |
 | AI Voice Agents | Set a public `PUBLIC_BACKEND_URL`, configure the voice provider and keep the Temporal worker running |
 

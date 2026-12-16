@@ -27,7 +27,7 @@ The plugin bundles the Ringee MCP server and the `/ringee` skill commands in one
 /plugin install ringee@ringee-io
 ```
 
-On enable, Claude Code asks for your **Ringee MCP URL** and stores it in the keychain. Paste a [connection URL](/mcp/connect#connection-urls) from **Integrations → Connectors**. It looks like `https://api.ringee.io/api/mcp/k/ringee_sk_…/sse`.
+On enable, Claude Code asks for your **Ringee MCP URL** and stores it in the keychain. Paste a [connection URL](/mcp/connect#connection-urls) from **Integrations → Connectors**. It looks like `https://api.ringee.io/api/mcp/k/ringee_sk_…/sse`. Without the plugin, Claude Code can connect with your Ringee account instead: see [Connect a client](/mcp/connect#add-ringee-to-your-client).
 
 <Warning>
   URLs with your user or organization id in the path are retired and return `410
@@ -57,7 +57,7 @@ claude.ai does not use Claude Code plugins. It needs the two pieces separately.
 <Steps>
 <Step title="Add the MCP as a connector">
 
-**Settings → Connectors → Add custom connector**, then paste a [connection URL](/mcp/connect#connection-urls). The server must be reachable from the public internet.
+**Settings → Connectors → Add custom connector**, enter `https://api.ringee.io/api/mcp`, then click **Connect** and sign in with your Ringee account. No key goes in the URL.
 
 </Step>
 
@@ -96,63 +96,27 @@ node packages/agent/scripts/install-skills.mjs ~/project  # → ~/project/.claud
 
 ## ChatGPT app
 
-The ChatGPT app is itself an MCP server (`apps/chatgpt-app`) that proxies the Ringee tools and renders them as **visual cards** — contact lists, call sessions, workspace switchers — instead of walls of JSON.
-
-Widgets are compiled into a bundle and inlined into each tool's HTML resource, so the MCP server is the only thing you deploy.
+The ChatGPT app is a set of **visual cards** — contact lists, call sessions, workspace switchers — that ChatGPT renders instead of walls of JSON. There is no separate server: ChatGPT connects to the Ringee MCP endpoint like any other client, and the endpoint returns each card with the tool's result.
 
 <Steps>
-<Step title="Build the widgets">
+<Step title="Add the connector">
 
-```bash
-pnpm --filter @ringee-io/chatgpt-app build:widgets
+In ChatGPT, add a connector with this URL:
+
+```
+https://api.ringee.io/api/mcp
 ```
 
 </Step>
 
-<Step title="Run it locally">
+<Step title="Sign in">
 
-```bash
-cp apps/chatgpt-app/.env.example apps/chatgpt-app/.env
-pnpm --filter @ringee-io/chatgpt-app mcp:prod            # serves :4250/mcp
-```
-
-For local testing without OAuth, set `RINGEE_REQUIRE_AUTH=false` and a personal API key in `RINGEE_API_KEY`. The app then forwards every tool call to `RINGEE_BACKEND_URL` as that one user.
-
-Test with `npx @modelcontextprotocol/inspector` against `http://localhost:4250/mcp`, or expose it with `ngrok http 4250` and add it as a connector in ChatGPT developer mode.
-
-</Step>
-
-<Step title="Deploy behind HTTPS">
-
-```bash
-docker build -f apps/chatgpt-app/Dockerfile -t ringee-chatgpt-mcp .
-docker run -p 4250:4250 --env-file apps/chatgpt-app/.env ringee-chatgpt-mcp
-```
-
-The connector URL is `https://<host>/mcp`.
-
-</Step>
-
-<Step title="Add OAuth">
-
-ChatGPT requires OAuth 2.1 for connectors that touch user data. Point it at Clerk (or any OAuth 2.1 server with PKCE and published JWKS):
-
-```bash
-RINGEE_REQUIRE_AUTH=true
-RINGEE_OAUTH_ISSUER=https://auth.example.com
-RINGEE_OAUTH_JWKS_URL=https://auth.example.com/.well-known/jwks.json
-RINGEE_OAUTH_AUDIENCE=https://your-host/mcp
-```
+ChatGPT opens Ringee's sign-in (OAuth 2.1). Each person signs in with their own Ringee account and reaches only their own data. See [Connect a client](/mcp/connect#chatgpt).
 
 </Step>
 </Steps>
 
-<Info>
-  If you only need the Ringee tools in ChatGPT without custom widgets, connect
-  the backend's authenticated endpoint directly:
-  `https://api.ringee.io/api/mcp/chatgpt/sse`. See [Connect a
-  client](/mcp/connect#chatgpt).
-</Info>
+The cards live in `apps/chatgpt-app`. After changing one, run `pnpm widgets:sync` from the repo root: it builds the bundle and copies it into the backend, which serves it. `pnpm dev:chatgpt-app` previews every card with sample data at `http://localhost:4202`.
 
 ## Domain verification
 
@@ -162,7 +126,7 @@ OpenAI's developer portal verifies you control the MCP hostname by fetching a fi
 GET /.well-known/openai-apps-challenge
 ```
 
-The backend serves it verbatim as `text/plain` from `OPENAI_APPS_CHALLENGE_TOKEN`. Each verified origin gets its own token — the backend and a separately deployed ChatGPT server cannot share one.
+The backend serves it verbatim as `text/plain` from `OPENAI_APPS_CHALLENGE_TOKEN`.
 
 ## Next steps
 

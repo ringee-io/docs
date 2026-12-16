@@ -11,7 +11,7 @@ A Ringee user often has both a personal account and membership in one or more or
 
 ## The active workspace
 
-A personal API key and a connection URL do not pin a workspace. Ringee stores one **active workspace** per user and reads it again on every request. A new user starts in their personal workspace.
+A personal API key, a connection URL and an OAuth sign-in do not pin a workspace. Ringee stores one **active workspace** per user and reads it again on every request. A new user starts in their personal workspace.
 
 | What changes it                                         | Example                               |
 | ------------------------------------------------------- | ------------------------------------- |
@@ -19,7 +19,7 @@ A personal API key and a connection URL do not pin a workspace. Ringee stores on
 | You run `ringee workspace use` in the CLI               | `ringee workspace use "Acme Sales"`   |
 | You choose a workspace while authorizing `ringee login` | The browser page asks which workspace |
 
-The dashboard's workspace switcher does **not** change it. Every client that uses your API keys shares the same active workspace, so a switch made in Claude also applies to the CLI.
+The dashboard's workspace switcher does **not** change it. Every client you connect, with an API key or by signing in, shares the same active workspace, so a switch made in Claude also applies to ChatGPT and the CLI.
 
 From any client the assistant can check and change it:
 
@@ -35,7 +35,7 @@ switch_workspace  → change it
   active organization, Ringee falls back to your personal workspace.
 </Info>
 
-ChatGPT connectors behave the same way, except that an organization named in the OAuth token takes precedence over the stored choice.
+When you approve an OAuth connection (ChatGPT, Claude) you can pick organizations. That connection then lists and switches only among those and your personal workspace. If the active workspace is another organization, it refuses to act until you switch to a workspace it can use or reconnect and grant that organization.
 
 ## Typical exchange
 
